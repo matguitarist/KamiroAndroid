@@ -1,0 +1,33 @@
+# Kamiro for Android glossary
+
+The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence case as Android writes them. A term that differs from the Mac is marked *.
+
+| Term | Means | Not | Français |
+| --- | --- | --- | --- |
+| Home | First screen: search, recent files, kinds, pins, locations, trash | Start, dashboard | Accueil |
+| Pinned | The folders the person chose, on Home | Favorites, bookmarks | Épinglés |
+| Locations | The phone's storage, SD card, USB drives, servers | Devices, drives | Emplacements |
+| Internal storage * | The phone's own shared storage, as Android calls it | sdcard, emulated/0 | Stockage interne |
+| Address bar | The path under the title: crumbs, or a field when typing | Breadcrumb bar, path bar | Barre d'adresse |
+| Item | A file or a folder in a list | Entry, node, object | Élément |
+| List * | Rows with the date and size (the Mac's Details view) | Details | Liste |
+| Icons | Grid of thumbnails | Grid, tiles, gallery | Icônes |
+| Cut | Mark items to move at the next paste | Move (as a button) | Couper |
+| Copy | Mark items to copy at the next paste | Duplicate | Copier |
+| Paste | Put the waiting items in this folder | Drop, insert | Coller |
+| Paste bar * | The bar that follows with what was cut or copied | Tray, basket, clipboard | Barre de collage |
+| Transfer | A copy, move or archive at work, with progress | Job, task, operation | Transfert |
+| Replace | The item already there goes to the trash | Overwrite | Remplacer |
+| Keep both | The new item gets "name 2" | Rename, duplicate | Garder les deux |
+| Skip | Leave this item out | Ignore, pass | Ignorer |
+| Move to trash | Can be put back for 30 days | Delete, recycle | Placer dans la corbeille |
+| Put back * | From the trash to where it was | Restore | Remettre en place |
+| Delete immediately | Gone for good | Delete permanently, shred | Supprimer immédiatement |
+| Kind | What a file is: image, video, document… | Type, category | Type |
+| Filter | Narrow this folder's list by name | Search | Filtre |
+| Search | Find items on the whole phone | Find, query | Recherche |
+| Preview * | See a file full screen in Kamiro (the Mac's Quick Look) | Viewer, Quick Look | Aperçu |
+| Properties | Everything about an item | Info, details | Propriétés |
+| Compress, Extract | Make a zip, open one out | Archive, unpack, unzip | Compresser, Extraire |
+| Disk usage | What takes the room, folder by folder | Analyzer, cleaner | Utilisation du stockage |
+| Pin to Home * | Put a folder in Pinned | Add to favorites | Épingler à l'accueil |

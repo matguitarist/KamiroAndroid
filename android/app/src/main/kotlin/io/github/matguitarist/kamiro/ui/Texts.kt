@@ -1,0 +1,72 @@
+package io.github.matguitarist.kamiro.ui
+
+import android.text.format.DateFormat
+import android.text.format.Formatter
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.TextSnippet
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import io.github.matguitarist.kamiro.R
+import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Kind
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
+
+/** "4.2 MB". Android says "2 octet(s)" in French under a kilobyte, so those are ours. */
+@Composable
+fun sizeText(bytes: Long): String =
+    if (bytes < 1000) pluralStringResource(R.plurals.bytes, bytes.toInt(), bytes.toInt())
+    else Formatter.formatShortFileSize(LocalContext.current, bytes)
+
+/** The time for today, "Yesterday", the day this year, or the full date. */
+@Composable
+fun whenText(millis: Long): String {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val day = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now()
+    return when {
+        day == today -> DateFormat.getTimeFormat(context).format(Date(millis))
+        day == today.minusDays(1) -> stringResource(R.string.yesterday)
+        else -> {
+            val parts = if (day.year == today.year) "MMMd" else "yyyyMMMd"
+            DateFormat.format(DateFormat.getBestDateTimePattern(locale, parts), Date(millis)).toString()
+        }
+    }
+}
+
+val FileItem.icon: ImageVector
+    get() = when (kind) {
+        Kind.Folder -> Icons.Filled.Folder
+        Kind.Image -> Icons.Outlined.Image
+        Kind.Video -> Icons.Outlined.Movie
+        Kind.Audio -> Icons.Outlined.AudioFile
+        Kind.Document -> if (extension == "pdf") Icons.Outlined.PictureAsPdf else Icons.Outlined.Description
+        Kind.Text -> Icons.AutoMirrored.Outlined.TextSnippet
+        Kind.Archive -> Icons.Outlined.FolderZip
+        Kind.App -> Icons.Outlined.Android
+        Kind.Other -> Icons.AutoMirrored.Outlined.InsertDriveFile
+    }
+
+/** "PDF", "Folder", or "File" when the name has no extension. */
+@Composable
+fun kindText(item: FileItem): String = when {
+    item.isFolder -> stringResource(R.string.kind_folder)
+    item.extension.isEmpty() -> stringResource(R.string.kind_file)
+    else -> item.extension.uppercase()
+}

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="more">Plus</string>
+    <string name="settings">Réglages</string>
+    <string name="access_title">Autoriser l’accès à vos fichiers</string>
+    <string name="access_reason">Kamiro affiche et déplace les fichiers de ce téléphone : Android vous demande donc de l’autoriser. Vos fichiers restent ici : Kamiro n’a pas de compte et n’envoie rien.</string>
+    <string name="access_still_off">Kamiro ne voit pas encore vos fichiers.</string>
+    <string name="access_allow">Autoriser</string>
+    <string name="pinned">Épinglés</string>
+    <string name="locations">Emplacements</string>
+    <string name="pin_downloads">Téléchargements</string>
+    <string name="pin_pictures">Images</string>
+    <string name="pin_documents">Documents</string>
+    <string name="pin_music">Musique</string>
+    <string name="internal_storage">Stockage interne</string>
+    <string name="room">%1$s libres sur %2$s</string>
+    <string name="yesterday">Hier</string>
+    <string name="kind_folder">Dossier</string>
+    <string name="kind_file">Fichier</string>
+    <string name="folder_empty">Ce dossier est vide</string>
+    <string name="folder_closed">Android ne permet pas aux apps d’ouvrir ce dossier.</string>
+    <string name="folder_gone">Ce dossier n’existe plus.</string>
+    <string name="view_options">Tri et affichage</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_name">Nom</string>
+    <string name="sort_date">Date de modification</string>
+    <string name="sort_size">Taille</string>
+    <string name="sort_kind">Type</string>
+    <string name="a_to_z">De A à Z</string>
+    <string name="z_to_a">De Z à A</string>
+    <string name="newest_first">Du plus récent au plus ancien</string>
+    <string name="oldest_first">Du plus ancien au plus récent</string>
+    <string name="largest_first">Du plus gros au plus petit</string>
+    <string name="smallest_first">Du plus petit au plus gros</string>
+    <string name="folders_on_top">Dossiers en haut</string>
+    <string name="show_hidden">Afficher les fichiers masqués</string>
+    <string name="copy_path">Copier le chemin</string>
+    <string name="go_to_path">Aller au chemin…</string>
+    <string name="go_to">Aller à %1$s</string>
+    <string name="path">Chemin</string>
+    <string name="path_nowhere">Aucun dossier à ce chemin.</string>
+    <string name="open_with">Ouvrir avec…</string>
+    <string name="share">Partager…</string>
+    <string name="open_as_text">Ouvrir comme texte</string>
+    <string name="no_app">Aucune app n’ouvre ce type de fichier.</string>
+    <string name="no_app_hint">S’il contient du texte, vous pouvez le lire dans une app de texte. Vous pouvez aussi l’envoyer à une autre app.</string>
+    <string name="language">Langue</string>
+    <string name="about">À propos</string>
+    <string name="log">Journal</string>
+    <string name="version">Version</string>
+    <plurals name="items">
+        <item quantity="one">%,d élément</item>
+        <item quantity="many">%,d éléments</item>
+        <item quantity="other">%,d éléments</item>
+    </plurals>
+    <plurals name="bytes">
+        <item quantity="one">%,d octet</item>
+        <item quantity="many">%,d octets</item>
+        <item quantity="other">%,d octets</item>
+    </plurals>
+</resources>

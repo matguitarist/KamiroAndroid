@@ -49,10 +49,10 @@ private fun way(sort: SortBy, reversed: Boolean): Int = when (sort) {
     SortBy.Size -> if (reversed) R.string.smallest_first else R.string.largest_first
 }
 
-/** How folders are shown. The list changes behind it, so it stays open. */
+/** How a list is shown. It changes behind the sheet, so that stays open. [folders] adds what only folders have. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ViewSheet(view: FolderView, onChange: (FolderView) -> Unit, onClose: () -> Unit) {
+fun ViewSheet(view: FolderView, onChange: (FolderView) -> Unit, folders: Boolean = true, onClose: () -> Unit) {
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(
@@ -84,9 +84,11 @@ fun ViewSheet(view: FolderView, onChange: (FolderView) -> Unit, onClose: () -> U
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            SwitchRow(R.string.folders_on_top, view.foldersOnTop) { onChange(view.copy(foldersOnTop = it)) }
-            SwitchRow(R.string.show_hidden, view.showHidden) { onChange(view.copy(showHidden = it)) }
+            if (folders) {
+                HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                SwitchRow(R.string.folders_on_top, view.foldersOnTop) { onChange(view.copy(foldersOnTop = it)) }
+                SwitchRow(R.string.show_hidden, view.showHidden) { onChange(view.copy(showHidden = it)) }
+            }
         }
     }
 }

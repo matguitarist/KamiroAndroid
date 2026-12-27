@@ -468,6 +468,97 @@ def tour():
     sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
 
 
+def write(what):
+    sh(f"input text '{what.replace(' ', '%s')}'")
+    time.sleep(1.2)
+
+
+def search():
+    """The whole phone and one folder, by name and by filter. Moves and renames only in Kamiro-seed/Moves."""
+    fresh()
+    sh(f"mkdir -p '{MOVES}/.quiet' '{MOVES}/Media'; touch '{MOVES}/Media/.nomedia'")
+    sh(f"echo a > '{MOVES}/Été zanzibar 2026.txt'; echo b > '{MOVES}/.quiet/zanzibar hidden.txt'; echo c > '{MOVES}/Media/zanzibar silent.jpg'")
+    sh(f"dd if=/dev/zero of='{MOVES}/zanzibar big.mp4' bs=1048576 count=12 2>/dev/null")
+    start(SEED, "home")
+    tap("search")
+    write("zanzibar")
+    wait("zanzibar hidden.txt")
+    found = items()
+    check(sorted(found) == sorted(["Été zanzibar 2026.txt", "zanzibar hidden.txt", "zanzibar silent.jpg", "zanzibar big.mp4"]),
+          "finds what Android's index leaves out: hidden, .nomedia and not yet known", found)
+    write(" ete")
+    check(items() == ["Été zanzibar 2026.txt"], "every word counts, accents don't", items())
+    tap("clear-text")
+    wait("Type part of a name, or choose a kind.")
+    write("zanzibar")
+    tap("filter-size"); tap("filter-size-TenMega")
+    check(items() == ["zanzibar big.mp4"], "a size narrows it", items())
+    tap("kind-Images")
+    wait("No item matches.")
+    tap("clear-filters")
+    check(len(items()) == 4, "Clear filters keeps the words", items())
+    sh("input keyevent KEYCODE_ESCAPE")
+
+    hold("zanzibar silent.jpg"); tap("selection-more"); tap("show-in-folder")
+    wait("Media")
+    check(items() == ["zanzibar silent.jpg"], "Show in folder opens its folder", items())
+    back()
+    check(len(items()) == 4, "and Back comes back to the results", items())
+
+    hold("zanzibar big.mp4"); tap("trash")
+    time.sleep(1)
+    check("zanzibar big.mp4" not in items(), "what's put in the trash leaves the results", items())
+    tap("Undo")
+    time.sleep(1)
+    check("zanzibar big.mp4" in items(), "and Undo brings it back", items())
+    hold("zanzibar hidden.txt"); tap("selection-more"); tap("rename")
+    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+    write("zanzibar renamed.txt")
+    sh("input keyevent KEYCODE_ENTER")
+    wait("zanzibar renamed.txt")
+    check(names(f"{MOVES}/.quiet") == ["zanzibar renamed.txt"], "a result can be renamed where it is", names(f"{MOVES}/.quiet"))
+
+    start(MOVES)
+    tap("filter")
+    write("ete")
+    check(items() == ["Été zanzibar 2026.txt"], "the filter narrows this folder", items())
+    tap("clear-text"); write("silent")
+    wait("No item here matches.")
+    tap("filter-everywhere")
+    wait("zanzibar silent.jpg")
+    ok("one tap takes the same words to the whole phone")
+    back()
+    wait("No item here matches.")
+    back()
+    if find("search-field"):
+        back()
+    check(find("search-field") is None and "Media" in items(), "Back closes the filter, and the folder is whole again", items())
+
+    start(SEED, "home")
+    tap("open-Videos")
+    found = items()
+    check("zanzibar big.mp4" in found and all(n.rsplit(".", 1)[-1] in ("mp4", "mkv", "webm", "mov") for n in found), "Videos shows videos only", found)
+    back()
+    sh(f"content call --uri content://media --method scan_file --arg '{MOVES}/zanzibar big.mp4'")
+    wait("zanzibar big.mp4, MP4")
+    ok("a file that just arrived shows on Home by itself")
+    tap("see-all")
+    wait("Today")
+    ok("See all lists them by day")
+
+    start(f"{SEED}/10k")
+    time.sleep(2)
+    tap("filter")
+    sh(f"dumpsys gfxinfo {PKG} reset")
+    for letter in "99.txt":
+        sh(f"input text {letter}")
+    time.sleep(1)
+    check(items()[0] == "File 99.txt", "10,000 files filter as you type", items())
+    frames = sh(f"dumpsys gfxinfo {PKG}")
+    print("     typing: " + "; ".join(re.findall(r"(?:Total frames rendered|Janky frames|90th percentile|99th percentile): .*", frames)[:4]))
+    sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
 def big():
     """A 5 GB copy with the screen off, one that's stopped, and one that's killed. Needs 11 GB free; takes it all away after."""
     A, B = f"{MOVES}/A", f"{MOVES}/B"
@@ -657,7 +748,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "search": search, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -665,6 +756,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "search", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

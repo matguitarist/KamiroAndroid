@@ -39,11 +39,12 @@ import io.github.matguitarist.kamiro.model.FileItem
 
 /**
  * [count] is how many items a folder holds, once known. [marked] draws the eye to an item someone asked to see, [cut]
- * dims one that waits to be moved.
+ * dims one that waits to be moved. [place] is the folder it's in, where that isn't plain.
  */
 @Composable
 fun ItemRow(
     item: FileItem, count: Int?, marked: Boolean, selected: Boolean, cut: Boolean, selecting: Boolean, onClick: () -> Unit, onSelect: () -> Unit,
+    place: String? = null,
 ) {
     val back by animateColorAsState(
         if (marked || selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, label = "back",
@@ -54,7 +55,7 @@ fun ItemRow(
         count != null -> pluralStringResource(R.plurals.items, count, count)
         else -> null
     }
-    val spoken = listOfNotNull(item.name, kindText(item), amount, date).joinToString()
+    val spoken = listOfNotNull(item.name, kindText(item), amount, date, place).joinToString()
     val select = stringResource(R.string.select)
     Row(
         Modifier
@@ -78,7 +79,7 @@ fun ItemRow(
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(
-                listOfNotNull(date, amount).joinToString(" · "),
+                listOfNotNull(date, amount, place).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

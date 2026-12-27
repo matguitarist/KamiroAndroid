@@ -30,6 +30,12 @@ import io.github.matguitarist.kamiro.files.Undo
 import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.files.reasonOf
 import io.github.matguitarist.kamiro.model.FileItem
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +43,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,12 +53,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.util.concurrent.atomic.AtomicBoolean
 
 enum class Deed { Moved, Copied, Pasted, Renamed, Made, Trashed, PutBack, Deleted, Undone }
 
@@ -106,6 +108,8 @@ class FileWork(private val app: Context) {
     /** An item to bring into view. */
     val reveal: StateFlow<String?> field = MutableStateFlow<String?>(null)
     val interrupted: StateFlow<Interrupted?> field = MutableStateFlow<Interrupted?>(null)
+    /** The paths something was done to, as it's done. */
+    val changed: SharedFlow<List<String>> field = MutableSharedFlow<List<String>>(extraBufferCapacity = 64)
     val trashed: StateFlow<List<TrashRow>> field = MutableStateFlow<List<TrashRow>>(emptyList())
 
     init {
@@ -122,6 +126,8 @@ class FileWork(private val app: Context) {
 
     /** Debug and test copies keep their own trash, so trying things never touches the real one. */
     private fun trashName() = ".Kamiro-trash" + app.packageName.substringAfter("kamiro").replace('.', '-')
+
+    fun isInTrash(path: String): Boolean = trash.folder.toString().let { path == it || path.startsWith("$it/") }
 
     /** For tools/test-android.py: a trash inside the sample folder. */
     fun useTrash(folder: String) {
@@ -373,6 +379,7 @@ class FileWork(private val app: Context) {
 
     /** Tells Android's index, so the gallery and the other apps see the change. */
     private fun scan(paths: List<String>) {
+        changed.tryEmit(paths)
         paths.chunked(500).forEach { MediaScannerConnection.scanFile(app, it.toTypedArray(), null, null) }
     }
 

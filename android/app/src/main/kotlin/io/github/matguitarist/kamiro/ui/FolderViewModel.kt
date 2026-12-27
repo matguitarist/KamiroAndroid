@@ -1,10 +1,15 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.app.Application
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Android
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -17,10 +22,11 @@ import io.github.matguitarist.kamiro.data.Reloader
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.FileItem
 import io.github.matguitarist.kamiro.model.FolderView
+import io.github.matguitarist.kamiro.model.NameFilter
 import io.github.matguitarist.kamiro.model.PathInput
 import io.github.matguitarist.kamiro.model.Selection
-import io.github.matguitarist.kamiro.system.OpenFile
 import io.github.matguitarist.kamiro.work.FileWork
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -35,11 +41,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 
 sealed interface FolderState {
     data object Loading : FolderState
-    data class Shown(val items: List<FileItem>) : FolderState
+    /** [items] are those [filter] leaves; [isEmpty] when the folder has none to begin with. */
+    data class Shown(val items: List<FileItem>, val filter: String = "", val isEmpty: Boolean = items.isEmpty()) : FolderState
     data object Closed : FolderState
     data object Gone : FolderState
 }
@@ -50,13 +56,21 @@ sealed interface PathTarget {
     data object Nowhere : PathTarget
 }
 
-class FolderViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(app) {
+class FolderViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     val path: String = checkNotNull(saved["path"])
     private val settings = (app as KamiroApp).settings
     val work: FileWork = (app as KamiroApp).work
 
     /** What's chosen, as last touched: the screen leaves out what isn't in the folder anymore. */
     var selection by mutableStateOf(Selection())
+    /** What the list is narrowed to; null when the filter is closed. */
+    var filter: String?
+        get() = typed
+        set(value) {
+            typed = value
+            saved["filter"] = value
+        }
+    private var typed by mutableStateOf<String?>(saved["filter"])
     private val index = FileIndex(app.contentResolver, Storage.home)
     val view: StateFlow<FolderView> = settings.folderView
 
@@ -70,6 +84,10 @@ class FolderViewModel(app: Application, saved: SavedStateHandle) : AndroidViewMo
             FolderContents.Closed -> FolderState.Closed
             FolderContents.Gone -> FolderState.Gone
         }
+    }.combine(snapshotFlow { typed.orEmpty() }, ::Pair).mapLatest { (state, filter) ->
+        val names = NameFilter(filter)
+        if (state !is FolderState.Shown || names.isEmpty) state
+        else FolderState.Shown(state.items.filter { names.matches(it.name) }, filter, state.isEmpty)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderState.Loading)
 
     /** How many items each folder on screen holds. */
@@ -110,11 +128,6 @@ class FolderViewModel(app: Application, saved: SavedStateHandle) : AndroidViewMo
     }
 
     fun show(view: FolderView) = settings.setFolderView(view)
-
-    suspend fun typeOf(item: FileItem): String = withContext(Dispatchers.IO) { OpenFile.typeOf(item) }
-
-    /** The type that covers them all, to share them together. */
-    suspend fun typeOf(items: List<FileItem>): String = withContext(Dispatchers.IO) { Selection.commonType(items.map(OpenFile::typeOf)) }
 
     suspend fun follow(text: String): PathTarget = withContext(Dispatchers.IO) {
         val target = PathInput.resolve(text, path, Storage.home)?.let(::File)

@@ -15,11 +15,11 @@ data class FolderView(
         if (sort == sortBy) copy(reversed = !reversed) else copy(sortBy = sort, reversed = false)
 
     /** [items] without the hidden ones, in order. Equal items always read A to Z. */
-    fun arrange(items: List<FileItem>): List<FileItem> {
+    fun arrange(items: List<FileItem>, date: (FileItem) -> Long = { it.modified }): List<FileItem> {
         val byName = Comparator<FileItem> { a, b -> NameOrder.compare(a.sortKey, b.sortKey) }
         val usual: Comparator<FileItem> = when (sortBy) {
             SortBy.Name -> byName
-            SortBy.Date -> compareByDescending { it.modified }
+            SortBy.Date -> compareByDescending(date).thenByDescending { it.modified }
             SortBy.Size -> compareByDescending { it.size }
             SortBy.Kind -> compareBy<FileItem> { it.kind }.thenBy { it.extension }
         }

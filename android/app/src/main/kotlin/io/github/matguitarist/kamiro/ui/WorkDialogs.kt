@@ -1,8 +1,5 @@
 package io.github.matguitarist.kamiro.ui
 
-import android.media.ThumbnailUtils
-import android.util.Size
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,15 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,11 +53,8 @@ import io.github.matguitarist.kamiro.files.Interrupted
 import io.github.matguitarist.kamiro.files.Load
 import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.model.FileItem
-import io.github.matguitarist.kamiro.model.Kind
 import io.github.matguitarist.kamiro.work.Problem
 import io.github.matguitarist.kamiro.work.Question
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Sheets, menus and dialogs have a window of their own: this lets tools/test-android.py find their tags too. */
@@ -151,10 +140,7 @@ fun ConflictSheet(question: Question) {
 @Composable
 private fun Side(title: String, item: FileItem) {
     Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val picture by thumbnail(item)
-        val shown = picture
-        if (shown == null) ItemIcon(item, Modifier.size(56.dp))
-        else Image(shown, null, Modifier.size(56.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+        Thumbnail(item, Modifier.size(56.dp))
         Spacer(Modifier.width(16.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleSmall)
@@ -163,21 +149,6 @@ private fun Side(title: String, item: FileItem) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** A small picture of an image or a video, once it's read; null for anything else. */
-@Composable
-private fun thumbnail(item: FileItem) = produceState<ImageBitmap?>(null, item.path, item.modified) {
-    val size = Size(256, 256)
-    value = withContext(Dispatchers.IO) {
-        runCatching {
-            when (item.kind) {
-                Kind.Image -> ThumbnailUtils.createImageThumbnail(File(item.path), size, null)
-                Kind.Video -> ThumbnailUtils.createVideoThumbnail(File(item.path), size, null)
-                else -> null
-            }
-        }.getOrNull()?.asImageBitmap()
     }
 }
 

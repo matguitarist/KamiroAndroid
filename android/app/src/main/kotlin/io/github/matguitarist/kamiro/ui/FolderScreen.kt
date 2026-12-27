@@ -5,19 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,7 +34,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -49,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,10 +61,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.data.Storage
-import io.github.matguitarist.kamiro.files.Reason
 import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.model.Crumbs
-import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.model.StorageRoot
 import io.github.matguitarist.kamiro.system.OpenFile
@@ -74,6 +78,7 @@ fun FolderScreen(
     page: String?,
     onBack: () -> Unit,
     onOpenFolder: (path: String, show: String?) -> Unit,
+    onSearch: (SearchQuery) -> Unit,
     model: FolderViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -84,10 +89,8 @@ fun FolderScreen(
     var typing by rememberSaveable { mutableStateOf(page == "address-edit") }
     var pathMenu by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
-    var noApp by remember { mutableStateOf<FileItem?>(null) }
-    var naming by remember { mutableStateOf<NameRequest?>(null) }
     var making by remember { mutableStateOf(false) }
-    var unshared by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     val work = model.work
     val waiting by work.waiting.collectAsStateWithLifecycle()
@@ -98,14 +101,12 @@ fun FolderScreen(
     val chosen = remember(selection, items) { selection.items(items) }
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
     val bars = LocalBars.current
+    val actions = rememberItemActions(work, model.path, onOpenFolder)
+    val filter = model.filter
     fun leave() { model.selection = Selection() }
+    BackHandler(filter != null) { model.filter = null }
     BackHandler(!selection.isEmpty) { leave() }
-    if (!selection.isEmpty) {
-        DisposableEffect(bars) {
-            bars.taken = true
-            onDispose { bars.taken = false }
-        }
-    }
+    LaunchedEffect(Unit) { if (page == "browse-filter") model.filter = "no" }
 
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
@@ -113,18 +114,17 @@ fun FolderScreen(
     val storageName = stringResource(R.string.internal_storage)
     val crumbs = remember(model.path, storageName) { Crumbs.of(model.path, listOf(StorageRoot(Storage.home, storageName))) }
 
-    fun open(item: FileItem, choose: Boolean = false) {
-        if (item.isFolder) return onOpenFolder(item.path, null)
-        scope.launch { if (!OpenFile.open(context, item, model.typeOf(item), choose)) noApp = item }
-    }
-    fun share(items: List<FileItem>) {
-        scope.launch { if (OpenFile.share(context, items, model.typeOf(items))) leave() else unshared = true }
-    }
-
     Scaffold(
         topBar = {
             Column {
                 if (!selection.isEmpty) SelectionTopBar(chosen, ::leave) { model.selection = selection.all(items) }
+                else if (filter != null) TopAppBar(
+                    title = { SearchField(filter, stringResource(R.string.filter_hint), focus = true) { model.filter = it } },
+                    navigationIcon = {
+                        IconButton({ model.filter = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.filter_close)) }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),
+                )
                 else TopAppBar(
                     title = {
                         Text(crumbs.last().name, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
@@ -133,13 +133,14 @@ fun FolderScreen(
                         IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
                     },
                     actions = {
+                        IconButton({ model.filter = "" }, Modifier.testTag("filter")) {
+                            Icon(Icons.Outlined.Search, stringResource(R.string.filter_hint))
+                        }
                         Box {
                             IconButton({ making = true }, Modifier.testTag("new")) {
                                 Icon(Icons.Outlined.Add, stringResource(R.string.new_item))
                             }
-                            NewMenu(making, { making = false }) { new ->
-                                scope.launch { naming = new.copy(name = work.freeName(new.name, model.path, new.isFolder)) }
-                            }
+                            NewMenu(making, { making = false }, actions::make)
                         }
                         IconButton({ sorting = true }, Modifier.testTag("sort")) {
                             Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.view_options))
@@ -175,10 +176,17 @@ fun FolderScreen(
                         }
                     },
                 )
+                if (!filter.isNullOrBlank() && selection.isEmpty) {
+                    TextButton({ onSearch(SearchQuery(filter)) }, Modifier.padding(horizontal = 4.dp).testTag("filter-everywhere")) {
+                        Icon(Icons.Outlined.Smartphone, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.filter_everywhere))
+                    }
+                }
             }
         },
     ) { insets ->
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hidingKeyboard()) {
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -196,62 +204,27 @@ fun FolderScreen(
                 FolderState.Gone -> Message(Icons.Outlined.FolderOff, stringResource(R.string.folder_gone))
                 is FolderState.Shown ->
                     if (now.items.isEmpty()) {
-                        Message(Icons.Outlined.FolderOpen, stringResource(R.string.folder_empty))
+                        if (now.isEmpty) Message(Icons.Outlined.FolderOpen, stringResource(R.string.folder_empty))
+                        else Message(Icons.Outlined.SearchOff, stringResource(R.string.filter_none))
                     } else {
                         ItemList(
                             now.items, model.counts, view.showHidden, selection, cut, bars.room,
                             show = reveal?.takeIf { it.substringBeforeLast('/') == model.path } ?: show,
                             onShown = work::revealed,
-                            onOpen = { open(it) },
-                            onSelect = { model.selection = it },
+                            onOpen = { actions.open(it) },
+                            onSelect = { keyboard?.hide(); model.selection = it },
                             onCount = { model.count(it, view.showHidden) },
+                            question = now.filter,
                         )
                     }
             }
         }
-        if (!selection.isEmpty) {
-            SelectionBar(
-                chosen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
-                onCut = { work.cut(chosen); leave() },
-                onCopy = { work.copy(chosen); leave() },
-                onShare = { share(chosen) },
-                onTrash = { work.toTrash(chosen); leave() },
-                onOpenWith = { open(chosen.first(), choose = true); leave() },
-                onRename = { naming = renaming(chosen.first(), context.getString(R.string.rename)) },
-                onCopyPath = { OpenFile.copyText(context, chosen.joinToString("\n") { it.path }); leave() },
-            )
-        }
+        if (!selection.isEmpty) ChosenBar(work, actions, chosen, ::leave)
         }
     }
 
     if (sorting) ViewSheet(view, model::show) { sorting = false }
-    noApp?.let { item ->
-        NoAppDialog(
-            onDismiss = { noApp = null },
-            onText = { noApp = null; OpenFile.open(context, item, OpenFile.TEXT) },
-            onShare = { noApp = null; share(listOf(item)) },
-        )
-    }
-    naming?.let { asked ->
-        NameDialog(
-            asked,
-            check = { work.checkName(it, model.path, asked.current) },
-            onName = { name ->
-                val renamed = asked.current?.let { path -> items.firstOrNull { it.path == path } }
-                if (asked.current == null) work.make(model.path, name, asked.isFolder)
-                else if (renamed == null) Reason.Gone
-                else work.rename(renamed, name).also { if (it == null) leave() }
-            },
-            onClose = { naming = null },
-        )
-    }
-    if (unshared) {
-        AlertDialog(
-            onDismissRequest = { unshared = false },
-            text = { Text(stringResource(R.string.share_failed)) },
-            confirmButton = { TextButton({ unshared = false }) { Text(stringResource(R.string.ok)) } },
-        )
-    }
+    ItemDialogs(actions, ::leave)
 }
 
 /** Nothing for half a second, then a spinner: most folders answer sooner. */
@@ -265,9 +238,9 @@ private fun Waiting() {
     Box(Modifier.fillMaxSize(), Alignment.Center) { if (late) CircularProgressIndicator() }
 }
 
-/** Why there's no list. It can still be pulled to refresh. */
+/** Why there's no list, and what to do about it. It can still be pulled to refresh. */
 @Composable
-fun Message(icon: ImageVector, text: String) {
+fun Message(icon: ImageVector, text: String, action: @Composable () -> Unit = {}) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.fillParentMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -280,19 +253,9 @@ fun Message(icon: ImageVector, text: String) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                action()
                 Spacer(Modifier.weight(2f))
             }
         }
     }
-}
-
-@Composable
-private fun NoAppDialog(onDismiss: () -> Unit, onText: () -> Unit, onShare: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.no_app)) },
-        text = { Text(stringResource(R.string.no_app_hint)) },
-        confirmButton = { TextButton(onText, Modifier.testTag("as-text")) { Text(stringResource(R.string.open_as_text)) } },
-        dismissButton = { TextButton(onShare) { Text(stringResource(R.string.share)) } },
-    )
 }

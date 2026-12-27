@@ -3,6 +3,7 @@ package io.github.matguitarist.kamiro.ui
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +37,8 @@ import kotlinx.coroutines.delay
 
 /**
  * A folder's rows. A tap opens, or selects once something is; holding selects, and dragging from there takes a range.
- * [show] is an item to bring into view when it's there; [onShown] hears it was.
+ * [show] is an item to bring into view when it's there; [onShown] hears it was. A new [question] starts again from the
+ * top. [place] says where each item is; [header] goes above a row, as part of it.
  */
 @Composable
 fun ItemList(
@@ -50,6 +53,9 @@ fun ItemList(
     onOpen: (FileItem) -> Unit,
     onSelect: (Selection) -> Unit,
     onCount: suspend (FileItem) -> Unit,
+    question: String = "",
+    place: ((FileItem) -> String)? = null,
+    header: @Composable (Int) -> Unit = {},
 ) {
     val list = rememberLazyListState()
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
@@ -61,6 +67,12 @@ fun ItemList(
     if (first != top) {
         if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
         top = first
+    }
+
+    var asked by rememberSaveable { mutableStateOf(question) }
+    if (question != asked) {
+        list.requestScrollToItem(0)
+        asked = question
     }
 
     LaunchedEffect(items, show) {
@@ -100,16 +112,20 @@ fun ItemList(
         state = list,
         contentPadding = PaddingValues(bottom = 16.dp + bottom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
     ) {
-        items(items, key = { it.path }, contentType = { it.isFolder }) { item ->
+        itemsIndexed(items, key = { _, item -> item.path }, contentType = { _, item -> item.isFolder }) { at, item ->
             if (item.isFolder) {
                 LaunchedEffect(item.path, item.modified, hidden) { onCount(item) }
             }
-            ItemRow(
-                item, counts[item.path], marked == item.path, item in selection, item.path in cut,
-                onClick = { if (selection.isEmpty) onOpen(item) else onSelect(selection.toggling(item)) },
-                onSelect = { onSelect(selection.toggling(item)) },
-                selecting = !selection.isEmpty,
-            )
+            Column {
+                header(at)
+                ItemRow(
+                    item, counts[item.path], marked == item.path, item in selection, item.path in cut,
+                    onClick = { if (selection.isEmpty) onOpen(item) else onSelect(selection.toggling(item)) },
+                    onSelect = { onSelect(selection.toggling(item)) },
+                    selecting = !selection.isEmpty,
+                    place = place?.invoke(item),
+                )
+            }
         }
     }
 }

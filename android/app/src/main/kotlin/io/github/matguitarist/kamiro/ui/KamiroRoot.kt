@@ -3,13 +3,17 @@ package io.github.matguitarist.kamiro.ui
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +48,10 @@ import io.github.matguitarist.androidlib.shell.rememberReduceMotion
 import io.github.matguitarist.kamiro.BuildConfig
 import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.data.Storage
+import io.github.matguitarist.kamiro.model.KindGroup
+import io.github.matguitarist.kamiro.model.Over
+import io.github.matguitarist.kamiro.model.SearchQuery
+import io.github.matguitarist.kamiro.model.Since
 
 private const val HOME = "home"
 private const val SETTINGS = "settings"
@@ -52,6 +60,8 @@ private const val TRASH = "trash"
 
 private fun folderRoute(path: String, show: String? = null) =
     "folder?path=${Uri.encode(path)}" + if (show == null) "" else "&show=${Uri.encode(show)}"
+
+private fun searchRoute(query: SearchQuery) = "search?" + query.saved().entries.joinToString("&") { (key, value) -> "$key=${Uri.encode(value)}" }
 
 /** The page that asks for access while it's off, then the app's screens. */
 @Composable
@@ -90,25 +100,22 @@ private fun Screens(snapshot: Snapshot?) {
     NavHost(
         navController = nav,
         startDestination = HOME,
-        enterTransition = {
-            if (still) fadeIn() else slideInHorizontally(tween(MOVE)) { it / 4 } + fadeIn(tween(MOVE))
-        },
-        exitTransition = {
-            if (still) fadeOut() else slideOutHorizontally(tween(MOVE)) { -it / 8 } + fadeOut(tween(MOVE))
-        },
-        popEnterTransition = {
-            if (still) fadeIn() else slideInHorizontally(tween(MOVE)) { -it / 8 } + fadeIn(tween(MOVE))
-        },
-        // The back gesture drags this one along: the folder shrinks away and the one before shows behind it.
-        popExitTransition = {
-            if (still) fadeOut() else slideOutHorizontally(tween(MOVE)) { it / 3 } + scaleOut(tween(MOVE), 0.9f) + fadeOut(tween(MOVE / 2, MOVE / 2))
-        },
+        // Android's own motion between pages: the one you leave shrinks to a card, over the one before, and fades at the
+        // end. The back gesture drives it; opening is the same the other way around. Nothing slides.
+        enterTransition = { if (still) fadeIn() else scaleIn(tween(MOVE, easing = SYSTEM), SMALL) + fadeIn(tween(FADE, easing = LinearEasing)) },
+        exitTransition = { if (still) fadeOut() else ExitTransition.KeepUntilTransitionsFinished },
+        popEnterTransition = { if (still) fadeIn() else EnterTransition.None },
+        popExitTransition = { if (still) fadeOut() else shrinkAway() },
+        // Without these two, the gesture gets Navigation's own motion, not the one of the back arrow.
+        predictivePopEnterTransition = { if (still) fadeIn() else EnterTransition.None },
+        predictivePopExitTransition = { if (still) fadeOut() else shrinkAway() },
     ) {
         composable(HOME) {
             Page {
                 HomeScreen(
                     work,
                     onOpenFolder = { nav.navigate(folderRoute(it)) },
+                    onSearch = { nav.navigate(searchRoute(it)) { launchSingleTop = true } },
                     onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                 )
@@ -125,6 +132,18 @@ private fun Screens(snapshot: Snapshot?) {
                 FolderScreen(
                     show = entry.arguments?.getString("show"),
                     page = snapshot?.page,
+                    onBack = { nav.popBackStack() },
+                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
+                    onSearch = { nav.navigate(searchRoute(it)) },
+                )
+            }
+        }
+        composable(
+            "search?" + SearchQuery().saved().keys.joinToString("&") { "$it={$it}" },
+            arguments = SearchQuery().saved().keys.map { navArgument(it) { type = NavType.StringType; defaultValue = "" } },
+        ) {
+            Page {
+                SearchScreen(
                     onBack = { nav.popBackStack() },
                     onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
                 )
@@ -148,7 +167,7 @@ private fun Screens(snapshot: Snapshot?) {
     WorkOverlay(
         work,
         folder = here?.arguments?.getString("path"),
-        pasteBar = here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true },
+        pasteBar = here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true || it?.startsWith("search") == true },
     )
     }
     }
@@ -162,10 +181,19 @@ private fun Screens(snapshot: Snapshot?) {
             "trash" -> nav.navigate(TRASH)
             "settings" -> nav.navigate(SETTINGS)
             "log" -> nav.navigate(LOG)
+            "search" -> nav.navigate(searchRoute(SearchQuery("no")))
+            "search-start" -> nav.navigate(searchRoute(SearchQuery()))
+            "search-none" -> nav.navigate(searchRoute(SearchQuery("nothing like it")))
+            "search-filters" -> nav.navigate(searchRoute(SearchQuery(groups = setOf(KindGroup.Videos, KindGroup.Archives), over = Over.OneMega)))
+            "kind-images" -> nav.navigate(searchRoute(SearchQuery(groups = setOf(KindGroup.Images))))
+            "recent" -> nav.navigate(searchRoute(SearchQuery(since = Since.Month)))
             else -> nav.navigate(folderRoute(wanted.path ?: Storage.home))
         }
     }
 }
+
+private fun shrinkAway() =
+    scaleOut(tween(MOVE, easing = SYSTEM), SMALL) + fadeOut(tween(LAST, MOVE - LAST, LinearEasing))
 
 /** A screen that gets a card's edge while it moves, so it stands out from the one behind it. */
 @Composable
@@ -180,15 +208,21 @@ private fun AnimatedContentScope.Page(content: @Composable () -> Unit) {
                 if (lifted > 0f) {
                     shape = RoundedCornerShape(CORNER * lifted)
                     clip = true
-                    shadowElevation = 16.dp.toPx() * lifted
                 }
             }
             .drawWithContent {
                 drawContent()
                 if (away > 0f) drawRoundRect(edge, cornerRadius = CornerRadius(CORNER.toPx()), style = Stroke(1.dp.toPx() * 2))
-            },
+            }
+            .background(MaterialTheme.colorScheme.surface),
     ) { content() }
 }
 
+// The sizes and the curve of developer.android.com/design/ui/mobile/guides/patterns/predictive-back.
 private const val MOVE = 300
+private const val FADE = MOVE * 35 / 100
+/** Late, so a finger that goes far doesn't leave two pages showing through each other. */
+private const val LAST = MOVE / 5
+private const val SMALL = 0.9f
+private val SYSTEM = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 private val CORNER = 28.dp

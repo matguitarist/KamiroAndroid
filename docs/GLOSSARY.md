@@ -30,6 +30,8 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Kind | What a file is: image, video, document… | Type, category | Type |
 | Filter | Narrow this folder's list by name | Search | Filtre |
 | Search | Find items on the whole phone | Find, query | Recherche |
+| Recent * | Files that arrived or changed in the last 30 days | Latest, new, history | Récents |
+| Show in folder * | Open the folder a result is in, with the item in view | Reveal, locate, go to | Afficher dans le dossier |
 | Preview * | See a file full screen in Kamiro (the Mac's Quick Look) | Viewer, Quick Look | Aperçu |
 | Properties | Everything about an item | Info, details | Propriétés |
 | Compress, Extract | Make a zip, open one out | Archive, unpack, unzip | Compresser, Extraire |

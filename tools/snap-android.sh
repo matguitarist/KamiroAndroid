@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Screens of Kamiro's test copy on the Pixel 7 Pro (or ANDROID_SERIAL). Needs tools/seed-tree.sh once. Unlock the phone first.
-# Usage: tools/snap-android.sh [pages]   e.g. home,browse,browse-sort
+# Usage: tools/snap-android.sh [pages]   e.g. home,browse,browse-sort,search
 # NIGHT=yes or no, LANG_TAG=en or fr, SCALE=1.3 (font size, put back after), SHOTS=folder, BUILD=no to skip the build.
 set -u
 export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel_7/ {print $1; exit}')}
@@ -20,7 +20,7 @@ scale=$(adb shell settings get system font_scale | tr -d '\r')
 trap 'adb shell settings put system font_scale $scale; rm -f $shots/raw.png' EXIT
 [[ -n ${SCALE:-} ]] && adb shell settings put system font_scale $SCALE
 mkdir -p $shots
-for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,item-menu,settings}}; do
+for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings}}; do
   case $page in
     browse-empty) dir=$seed/Empty ;;
     browse-closed) dir=/storage/emulated/0/Android/data ;;

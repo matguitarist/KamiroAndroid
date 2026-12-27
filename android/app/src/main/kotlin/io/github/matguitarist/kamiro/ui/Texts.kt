@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.material.icons.Icons
@@ -25,7 +26,9 @@ import io.github.matguitarist.kamiro.model.Kind
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
+import java.util.Locale
 
 /** "4.2 MB". Android says "2 octet(s)" in French under a kilobyte, so those are ours. */
 @Composable
@@ -41,12 +44,27 @@ fun whenText(millis: Long): String {
     val day = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     return when {
-        day == today -> DateFormat.getTimeFormat(context).format(Date(millis))
+        day == today -> DateTexts.time(context, locale).format(Date(millis))
         day == today.minusDays(1) -> stringResource(R.string.yesterday)
         else -> {
             val parts = if (day.year == today.year) "MMMd" else "yyyyMMMd"
-            DateFormat.format(DateFormat.getBestDateTimePattern(locale, parts), Date(millis)).toString()
+            DateTexts.day(locale, parts).format(day)
         }
+    }
+}
+
+/** Working out how a language writes a date takes longer than writing it, and a list needs it for every row. */
+private object DateTexts {
+    private val days = HashMap<Pair<Locale, String>, DateTimeFormatter>()
+    private var time: Triple<Locale, Boolean, java.text.DateFormat>? = null
+
+    fun day(locale: Locale, parts: String): DateTimeFormatter =
+        days.getOrPut(locale to parts) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, parts), locale) }
+
+    fun time(context: Context, locale: Locale): java.text.DateFormat {
+        val whole = DateFormat.is24HourFormat(context)
+        time?.let { (forLocale, forWhole, format) -> if (forLocale == locale && forWhole == whole) return format }
+        return DateFormat.getTimeFormat(context).also { time = Triple(locale, whole, it) }
     }
 }
 

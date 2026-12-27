@@ -281,7 +281,8 @@ Acceptance:
 - [unit] Case and accents don't matter ("ete" finds "Été"), and every word typed must match (AndroidLib's `TextSearch`).
 - [live] The first results show within 200 ms from Android's own file index; folders the index leaves out (hidden, `.nomedia`) are read after, and their results join as they come.
 - [live] Tapping a result opens it; its menu has Show in folder.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Android's index gives its first 1,000 items in about 0.1 s and all 10,000 in 0.2 to 0.3 s (debug copy); then every folder is listed, about 0.8 s in all, which found 86 items the index didn't have and dropped what was gone. Words find hidden items too. A result is held, then More, Show in folder.
 
 ### S-021 Narrow a search
 As the user, I narrow results by kind, date and size with chips.
@@ -290,7 +291,8 @@ Depends: S-020
 Acceptance:
 - [unit] Images, Videos, Audio, Documents, Archives, Apps and Folders cover the usual extensions; chips add up.
 - [live] Chips work with nothing typed: every video over 100 MB, biggest first.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Date and Size are menus, the seven kinds add up. The latest first, or the largest once a size is chosen; the sort button changes it. Without words, hidden files, caches and folders stay out.
 
 ### S-022 Filter this folder
 As the user, inside a folder, the same field narrows the list as I type.
@@ -299,7 +301,8 @@ Depends: S-003
 Acceptance:
 - [live] 10,000 rows filter with no dropped frame.
 - [live] One tap widens the same words to the whole phone.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: every letter answers at once, but not without a late frame: one or two per letter over 10,000 files, 24 ms at worst once Android has compiled the app, 60 ms on a copy just installed.
 
 ### S-023 See recent files
 As the user, Home shows the files that arrived or changed lately, with their pictures.
@@ -308,7 +311,8 @@ Depends: S-006
 Acceptance:
 - [unit] Newest first, 30 days, without hidden files, app caches or the trash.
 - [live] A new screenshot or download shows the next time I see Home; See all opens the whole list by day.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: the 12 latest files with their pictures, updated by itself; See all is the search with Last 30 days, cut into days then months. A file counts from the day it arrived, even with an old date of its own.
 
 ### S-024 Browse by kind
 As the user, Home takes me to all my images, videos, audio, documents, archives or apps, wherever they are.
@@ -317,7 +321,8 @@ Depends: S-021
 Acceptance:
 - [live] Each kind opens the search with its chip on, so selecting and sorting work the same.
 - [snap] Six tiles in one glance, in both languages, at font scale 1.3.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: six tiles that open the search with their chip on.
 
 ## M4 See files (0.4.0)
 

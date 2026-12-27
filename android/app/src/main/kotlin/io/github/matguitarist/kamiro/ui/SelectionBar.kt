@@ -65,6 +65,7 @@ fun SelectionBar(
     onOpenWith: () -> Unit,
     onRename: () -> Unit,
     onCopyPath: () -> Unit,
+    onShowInFolder: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     val one = chosen.singleOrNull()
@@ -88,6 +89,7 @@ fun SelectionBar(
                     @Composable
                     fun Choice(text: Int, tag: String, act: () -> Unit) =
                         DropdownMenuItem({ Text(stringResource(text)) }, { more = false; act() }, Modifier.testTag(tag))
+                    if (one != null && onShowInFolder != null) Choice(R.string.show_in_folder, "show-in-folder", onShowInFolder)
                     if (one != null) Choice(R.string.rename, "rename", onRename)
                     if (one != null && !one.isFolder) Choice(R.string.open_with, "open-with", onOpenWith)
                     Choice(R.string.copy_path, "copy-path", onCopyPath)

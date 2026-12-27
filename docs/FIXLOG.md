@@ -35,3 +35,9 @@ Symptom: in dark mode, the access page's picture was Home.
 Cause: changing the app's dark mode restarts the activity, and the page asked for was only read on the first start. Two runs at once also undid each other's text size, and an open menu has a window of its own, named in the phone's language.
 Fix: the page is read at every start and opened once; the script accepts pop-up windows.
 Rule: a picture that isn't of the page asked for is a failure, not a detail: look at each one.
+
+## 2026-12-26 The back gesture and the back arrow moved differently
+Symptom: the arrow slid the page away, the gesture shrank it to 70%.
+Cause: Navigation has two more settings for the gesture, `predictivePopEnterTransition` and `predictivePopExitTransition`, and its own motion when they aren't set.
+Fix: both get the same motion in `KamiroRoot.kt`: the page shrinks to 90% over the one before.
+Rule: a fade through, as Google's page draws it for whole screens, leaves an empty screen when the finger stops halfway. Keep the page behind in view and fade only at the end.

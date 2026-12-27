@@ -1,25 +1,50 @@
 package io.github.matguitarist.kamiro.model
 
 import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cbrt
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 
 enum class ThemeChoice { System, Light, Dark }
 
-/** The app's color: the wallpaper's, or a [hue] in degrees with how vivid it is ([chroma]), both in OKLCH. */
-enum class Accent(val hue: Double, val chroma: Double) {
-    Wallpaper(0.0, 0.0),
-    /** The Mac app's icon. */
-    Kamiro(272.0, 0.16),
-    Sky(238.0, 0.13),
-    Teal(190.0, 0.10),
-    Green(150.0, 0.13),
-    Amber(75.0, 0.13),
-    Red(25.0, 0.16),
-    Pink(352.0, 0.16),
-    Purple(305.0, 0.16),
-    Graphite(270.0, 0.012),
+/**
+ * The app's color: the wallpaper's, or one of the accents every Mac app of the house has, with the same values
+ * (AppShellKit's `AccentOption.all`). As there, [deep] is for light mode and [light] for dark.
+ */
+enum class Accent(val light: Int, val deep: Int) {
+    Wallpaper(0, 0),
+    Blue(0x7CC0FF, 0x0064D2),
+    Indigo(0xA5ADFF, 0x4650B8),
+    Violet(0xB9A6FF, 0x6342E6),
+    Pink(0xFF9CCB, 0xC0306F),
+    Red(0xFF8A9A, 0xBE123C),
+    Orange(0xFFB87A, 0xC2410C),
+    Yellow(0xFFE17A, 0x946800),
+    Mint(0x8EEBC4, 0x0F7A55),
+    Teal(0x8BE9F5, 0x0E7490),
+    Graphite(0xC7C7CC, 0x55555C),
+}
+
+/** A color as its hue, in degrees, and how vivid it is (OKLCH). */
+data class Hue(val degrees: Double, val chroma: Double) {
+    companion object {
+        /** From 0xRRGGBB. */
+        fun of(rgb: Int): Hue {
+            val (r, g, b) = listOf(16, 8, 0).map { shift ->
+                val part = ((rgb shr shift) and 0xFF) / 255.0
+                if (part <= 0.04045) part / 12.92 else ((part + 0.055) / 1.055).pow(2.4)
+            }
+            val l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+            val m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+            val s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+            val x = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+            val y = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+            return Hue((atan2(y, x) * 180 / PI + 360) % 360, hypot(x, y))
+        }
+    }
 }
 
 data class Look(val theme: ThemeChoice = ThemeChoice.System, val accent: Accent = Accent.Wallpaper)

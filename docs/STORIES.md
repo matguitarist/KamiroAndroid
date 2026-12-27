@@ -468,7 +468,7 @@ As the user, I choose the language, hidden files, folders on top, trash days, co
 Screens: settings, settings-dark
 Depends: S-001
 Acceptance:
-- [unit] Theme: System, Light or Dark. Color: the wallpaper's (the default) or one of nine. Text is readable (4.5:1) in each. Built early, 2026-12-26, at the owner's request.
+- [unit] Theme: System, Light or Dark. Color: the wallpaper's (the default) or one of the Mac apps' ten accents (AppShellKit's `AccentOption.all`), with the same values. Text is readable (4.5:1) in each. Built early, 2026-12-26, at the owner's request.
 - [live] The app lock also hides Kamiro in the recent apps (AndroidLib's `AppLock`).
 Status: todo
 

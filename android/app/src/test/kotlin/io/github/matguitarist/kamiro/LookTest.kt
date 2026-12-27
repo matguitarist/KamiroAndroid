@@ -1,6 +1,7 @@
 package io.github.matguitarist.kamiro
 
 import io.github.matguitarist.kamiro.model.Accent
+import io.github.matguitarist.kamiro.model.Hue
 import io.github.matguitarist.kamiro.model.Tones
 import io.github.matguitarist.kamiro.ui.theme.colorsOf
 import androidx.compose.ui.graphics.Color
@@ -18,6 +19,14 @@ class LookTest {
     @Test fun tonesRunFromBlackToWhite() {
         assertEquals(0xFF000000.toInt(), Tones(272.0, 0.16)[0])
         assertEquals(0xFFFFFFFF.toInt(), Tones(272.0, 0.16)[100])
+    }
+
+    @Test fun aHueComesBackFromItsColor() {
+        for (degrees in listOf(20.0, 150.0, 272.0)) {
+            val found = Hue.of(Tones(degrees, 0.1)[50])
+            assertEquals(degrees, found.degrees, 1.5)
+            assertEquals(0.1, found.chroma, 0.005)
+        }
     }
 
     @Test fun textIsReadableInEveryColorLightAndDark() {

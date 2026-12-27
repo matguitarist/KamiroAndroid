@@ -34,7 +34,7 @@ One activity. Home (search, recent files, kinds, Pinned, Locations, Trash), then
 Kamiro for Mac for what things are called and how they behave (its docs/GLOSSARY.md, STORIES.md and FIXLOG.md). Google's own Pixel apps for the look. Solid Explorer for what must still be possible.
 
 ## Look
-Material 3 as on a current Pixel: content first, thumbnails over folder icons, no colored top bar, no hamburger menu, actions within a thumb's reach, predictive back. Colors from the wallpaper, as the Mac app takes the system's accent (the owner approved it on 2026-12-26, against the house default of a fixed accent); Kamiro's blue is a choice in Settings. English and French.
+Material 3 as on a current Pixel: content first, thumbnails over folder icons, no colored top bar, no hamburger menu, actions within a thumb's reach, predictive back. Colors from the wallpaper, as the Mac app takes the system's accent (the owner approved it on 2026-12-26, against the house default of a fixed accent); the Mac apps' ten accents are choices in Settings, with the same values. English and French.
 
 ## Not in version one
 - The server (SMB) and two folders side by side: 1.1, since the server is used rarely (owner, 2026-12-26)

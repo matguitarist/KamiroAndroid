@@ -56,14 +56,15 @@ private val ThemeChoice.label: Int
 private val Accent.label: Int
     get() = when (this) {
         Accent.Wallpaper -> R.string.accent_wallpaper
-        Accent.Kamiro -> R.string.accent_kamiro
-        Accent.Sky -> R.string.accent_sky
-        Accent.Teal -> R.string.accent_teal
-        Accent.Green -> R.string.accent_green
-        Accent.Amber -> R.string.accent_amber
-        Accent.Red -> R.string.accent_red
+        Accent.Blue -> R.string.accent_blue
+        Accent.Indigo -> R.string.accent_indigo
+        Accent.Violet -> R.string.accent_violet
         Accent.Pink -> R.string.accent_pink
-        Accent.Purple -> R.string.accent_purple
+        Accent.Red -> R.string.accent_red
+        Accent.Orange -> R.string.accent_orange
+        Accent.Yellow -> R.string.accent_yellow
+        Accent.Mint -> R.string.accent_mint
+        Accent.Teal -> R.string.accent_teal
         Accent.Graphite -> R.string.accent_graphite
     }
 
@@ -84,9 +85,15 @@ fun AppearanceSettings(look: Look, onChange: (Look) -> Unit) {
         }
         SectionTitle(stringResource(R.string.color))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Accent.entries.chunked(5).forEach { row ->
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    row.forEach { accent -> Swatch(accent, accent == look.accent) { onChange(look.copy(accent = accent)) } }
+            Accent.entries.chunked(SWATCHES).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { accent ->
+                        Box(Modifier.weight(1f), Alignment.Center) {
+                            Swatch(accent, accent == look.accent) { onChange(look.copy(accent = accent)) }
+                        }
+                    }
+                    // A short last row keeps its colors under the ones above.
+                    if (row.size < SWATCHES) Spacer(Modifier.weight((SWATCHES - row.size).toFloat()))
                 }
             }
         }
@@ -98,6 +105,8 @@ fun AppearanceSettings(look: Look, onChange: (Look) -> Unit) {
         )
     }
 }
+
+private const val SWATCHES = 6
 
 @Composable
 private fun Swatch(accent: Accent, chosen: Boolean, onClick: () -> Unit) {
@@ -113,7 +122,7 @@ private fun Swatch(accent: Accent, chosen: Boolean, onClick: () -> Unit) {
     val name = stringResource(accent.label)
     Box(
         Modifier
-            .size(56.dp)
+            .size(52.dp)
             .clip(CircleShape)
             .selectable(chosen, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name }

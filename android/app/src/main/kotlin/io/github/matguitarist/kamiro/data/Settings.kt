@@ -45,22 +45,19 @@ class Settings(context: Context) {
     val appearance: StateFlow<Look> = look
 
     fun setAppearance(new: Look) {
-        val old = look.value
         look.value = new
         store.edit {
             putString(THEME, new.theme.name)
             putString(ACCENT, new.accent.name)
         }
-        // Android keeps it, so the first frame at the next start is already right.
-        if (new.theme != old.theme) {
-            app.getSystemService(UiModeManager::class.java).setApplicationNightMode(
-                when (new.theme) {
-                    ThemeChoice.System -> UiModeManager.MODE_NIGHT_AUTO
-                    ThemeChoice.Light -> UiModeManager.MODE_NIGHT_NO
-                    ThemeChoice.Dark -> UiModeManager.MODE_NIGHT_YES
-                },
-            )
-        }
+        // Android keeps it, so the first frame at the next start is already right. Told every time: the two can differ.
+        app.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (new.theme) {
+                ThemeChoice.System -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeChoice.Light -> UiModeManager.MODE_NIGHT_NO
+                ThemeChoice.Dark -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
     }
 
     private companion object {

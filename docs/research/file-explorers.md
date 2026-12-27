@@ -76,6 +76,9 @@ Pixel 7 Pro, Android 17, debug build, shared storage, four rounds (`tools/bench-
 
 The names alone take most of the time, so no way of reading the storage meets 500 ms, and threads don't help. In the app: first rows after about 240 ms from the index, the storage's reading after about 640 ms. Files made over adb aren't in the index until a scan. In the `daily` build, flinging through the 10,000 rows drops no frame and a cold start takes 230 to 290 ms.
 
+## Measured: moving (2026-12-26)
+Pixel 7 Pro, in Kamiro: a rename costs about 8 ms per file, because Android updates its media index each time (0.4 ms from the shell, which skips it). A folder is one rename whatever it holds. Copying runs at about 250 MB/s: 5 GB in 20 s.
+
 ## Lessons from Kamiro for Mac (its docs/FIXLOG.md)
 Each is in an acceptance line, so the bug isn't made twice.
 - What Replace moves out of the way comes back unless the new file arrived (S-013).

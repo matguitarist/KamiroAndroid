@@ -65,6 +65,91 @@
     <string name="accent_pink">Rose</string>
     <string name="accent_purple">Violet</string>
     <string name="accent_graphite">Graphite</string>
+    <string name="cut">Couper</string>
+    <string name="copy">Copier</string>
+    <string name="paste">Coller</string>
+    <string name="trash_short">Corbeille</string>
+    <string name="move_to_trash">Placer dans la corbeille</string>
+    <string name="select">Sélectionner</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="clear_selection">Désélectionner</string>
+    <string name="selected_size">%1$s · %2$s</string>
+    <string name="rename">Renommer</string>
+    <string name="share_folder">Un dossier ne peut pas être partagé tel quel.</string>
+    <string name="share_failed">Ces fichiers ne peuvent pas être partagés ensemble. Essayez avec moins de fichiers.</string>
+    <string name="new_item">Nouveau</string>
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="new_text">Nouveau fichier texte</string>
+    <string name="new_markdown">Nouveau fichier Markdown</string>
+    <string name="untitled">Sans titre</string>
+    <string name="name">Nom</string>
+    <string name="create">Créer</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="name_empty">Saisissez un nom.</string>
+    <string name="name_slash">Un nom ne peut pas contenir « / ».</string>
+    <string name="name_dots">Ce nom est réservé.</string>
+    <string name="name_too_long">Ce nom est trop long.</string>
+    <string name="name_taken">Ce nom est déjà utilisé ici.</string>
+    <string name="extension_title">Remplacer « %1$s » par « %2$s » ?</string>
+    <string name="extension_none">aucune extension</string>
+    <string name="extension_hint">Le fichier pourrait s’ouvrir dans une autre app, ou dans aucune.</string>
+    <string name="extension_use">Remplacer</string>
+    <string name="extension_keep">Garder « %1$s »</string>
+    <string name="paste_elsewhere">Ouvrez un dossier pour coller</string>
+    <string name="paste_bar">En attente de collage</string>
+    <string name="remove_waiting">Retirer %1$s</string>
+    <string name="empty_waiting">Vider la barre de collage</string>
+    <string name="copy_word">copie</string>
+    <string name="transfers">Transferts</string>
+    <string name="stop">Arrêter</string>
+    <string name="needs_answer">Kamiro attend votre réponse.</string>
+    <string name="progress_bytes">%1$s sur %2$s</string>
+    <string name="progress_left">%1$s · encore %2$s</string>
+    <string name="conflict_title">« %1$s » existe déjà ici</string>
+    <string name="conflict_arriving">Le nouveau</string>
+    <string name="conflict_existing">Celui qui est déjà ici</string>
+    <string name="replace">Remplacer</string>
+    <string name="replace_hint">Si vous le remplacez, celui qui est déjà ici ira dans la corbeille.</string>
+    <string name="merge">Fusionner</string>
+    <string name="merge_hint">Si vous les fusionnez, le contenu des deux dossiers est réuni.</string>
+    <string name="keep_both">Garder les deux</string>
+    <string name="skip">Ignorer</string>
+    <string name="for_all">Faire de même pour les autres</string>
+    <string name="undo">Annuler</string>
+    <string name="undo_moved">Annuler le déplacement</string>
+    <string name="undo_copied">Annuler la copie</string>
+    <string name="undo_pasted">Annuler le collage</string>
+    <string name="undo_renamed">Annuler le changement de nom</string>
+    <string name="undo_made">Annuler la création</string>
+    <string name="undo_trashed">Annuler la mise à la corbeille</string>
+    <string name="said_renamed">Nom modifié</string>
+    <string name="said_made">Créé</string>
+    <string name="said_undone">Annulé</string>
+    <string name="problem_title">Des éléments n’ont pas été modifiés</string>
+    <string name="problem_room_title">Espace insuffisant</string>
+    <string name="problem_room">Il manque %1$s. Rien n’a été copié.</string>
+    <string name="problem_line">%1$s : %2$s</string>
+    <string name="why_gone">il n’existe plus</string>
+    <string name="why_taken">le nom est déjà utilisé</string>
+    <string name="why_inside">il ne peut pas aller dans lui-même ni remplacer un dossier qui le contient</string>
+    <string name="why_refused">Android ne le permet pas</string>
+    <string name="why_full">le stockage est plein</string>
+    <string name="why_changed">il a changé pendant la copie</string>
+    <string name="why_other">cela n’a pas fonctionné</string>
+    <string name="interrupted_title">Le dernier transfert ne s’est pas terminé</string>
+    <string name="interrupted_hint">Kamiro a été fermé avant la fin. Ces éléments sont restés à leur place :</string>
+    <string name="trash">Corbeille</string>
+    <string name="trash_empty">La corbeille est vide</string>
+    <string name="trash_days">Les éléments restent ici pendant 30 jours.</string>
+    <string name="trash_from">%1$s · était dans %2$s</string>
+    <string name="last_day">Dernier jour</string>
+    <string name="empty_trash">Vider la corbeille</string>
+    <string name="put_back">Remettre en place</string>
+    <string name="delete_now">Supprimer immédiatement</string>
+    <string name="delete_short">Supprimer</string>
+    <string name="delete_hint">Cette action est définitive.</string>
+    <string name="share_short">Partager</string>
     <plurals name="items">
         <item quantity="one">%,d élément</item>
         <item quantity="many">%,d éléments</item>
@@ -74,5 +159,110 @@
         <item quantity="one">%,d octet</item>
         <item quantity="many">%,d octets</item>
         <item quantity="other">%,d octets</item>
+    </plurals>
+    <plurals name="selected">
+        <item quantity="one">%,d sélectionné</item>
+        <item quantity="many">%,d sélectionnés</item>
+        <item quantity="other">%,d sélectionnés</item>
+    </plurals>
+    <plurals name="waiting_cut">
+        <item quantity="one">%,d élément à déplacer</item>
+        <item quantity="many">%,d éléments à déplacer</item>
+        <item quantity="other">%,d éléments à déplacer</item>
+    </plurals>
+    <plurals name="waiting_copy">
+        <item quantity="one">%,d élément à copier</item>
+        <item quantity="many">%,d éléments à copier</item>
+        <item quantity="other">%,d éléments à copier</item>
+    </plurals>
+    <plurals name="waiting">
+        <item quantity="one">%,d élément à coller</item>
+        <item quantity="many">%,d éléments à coller</item>
+        <item quantity="other">%,d éléments à coller</item>
+    </plurals>
+    <plurals name="moving">
+        <item quantity="one">Déplacement de %,d élément…</item>
+        <item quantity="many">Déplacement de %,d éléments…</item>
+        <item quantity="other">Déplacement de %,d éléments…</item>
+    </plurals>
+    <plurals name="copying">
+        <item quantity="one">Copie de %,d élément…</item>
+        <item quantity="many">Copie de %,d éléments…</item>
+        <item quantity="other">Copie de %,d éléments…</item>
+    </plurals>
+    <plurals name="pasting">
+        <item quantity="one">Collage de %,d élément…</item>
+        <item quantity="many">Collage de %,d éléments…</item>
+        <item quantity="other">Collage de %,d éléments…</item>
+    </plurals>
+    <plurals name="trashing">
+        <item quantity="one">Mise à la corbeille de %,d élément…</item>
+        <item quantity="many">Mise à la corbeille de %,d éléments…</item>
+        <item quantity="other">Mise à la corbeille de %,d éléments…</item>
+    </plurals>
+    <plurals name="putting_back">
+        <item quantity="one">Remise en place de %,d élément…</item>
+        <item quantity="many">Remise en place de %,d éléments…</item>
+        <item quantity="other">Remise en place de %,d éléments…</item>
+    </plurals>
+    <plurals name="deleting">
+        <item quantity="one">Suppression de %,d élément…</item>
+        <item quantity="many">Suppression de %,d éléments…</item>
+        <item quantity="other">Suppression de %,d éléments…</item>
+    </plurals>
+    <plurals name="undoing">
+        <item quantity="one">Annulation…</item>
+        <item quantity="many">Annulation…</item>
+        <item quantity="other">Annulation…</item>
+    </plurals>
+    <plurals name="said_moved">
+        <item quantity="one">%,d élément déplacé</item>
+        <item quantity="many">%,d éléments déplacés</item>
+        <item quantity="other">%,d éléments déplacés</item>
+    </plurals>
+    <plurals name="said_copied">
+        <item quantity="one">%,d élément copié</item>
+        <item quantity="many">%,d éléments copiés</item>
+        <item quantity="other">%,d éléments copiés</item>
+    </plurals>
+    <plurals name="said_pasted">
+        <item quantity="one">%,d élément collé</item>
+        <item quantity="many">%,d éléments collés</item>
+        <item quantity="other">%,d éléments collés</item>
+    </plurals>
+    <plurals name="said_trashed">
+        <item quantity="one">%,d élément placé dans la corbeille</item>
+        <item quantity="many">%,d éléments placés dans la corbeille</item>
+        <item quantity="other">%,d éléments placés dans la corbeille</item>
+    </plurals>
+    <plurals name="said_put_back">
+        <item quantity="one">%,d élément remis en place</item>
+        <item quantity="many">%,d éléments remis en place</item>
+        <item quantity="other">%,d éléments remis en place</item>
+    </plurals>
+    <plurals name="said_deleted">
+        <item quantity="one">%,d élément supprimé</item>
+        <item quantity="many">%,d éléments supprimés</item>
+        <item quantity="other">%,d éléments supprimés</item>
+    </plurals>
+    <plurals name="and_more">
+        <item quantity="one">et %,d autre</item>
+        <item quantity="many">et %,d autres</item>
+        <item quantity="other">et %,d autres</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">Encore %,d jour</item>
+        <item quantity="many">Encore %,d jours</item>
+        <item quantity="other">Encore %,d jours</item>
+    </plurals>
+    <plurals name="delete_title">
+        <item quantity="one">Supprimer %,d élément ?</item>
+        <item quantity="many">Supprimer %,d éléments ?</item>
+        <item quantity="other">Supprimer %,d éléments ?</item>
+    </plurals>
+    <plurals name="items_done">
+        <item quantity="one">%2$,d sur %1$,d élément</item>
+        <item quantity="many">%2$,d sur %1$,d éléments</item>
+        <item quantity="other">%2$,d sur %1$,d éléments</item>
     </plurals>
 </resources>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Image
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -45,10 +47,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.data.DefaultPin
 import io.github.matguitarist.kamiro.data.Room
 import io.github.matguitarist.kamiro.data.Storage
+import io.github.matguitarist.kamiro.work.FileWork
 
 private val DefaultPin.icon: ImageVector
     get() = when (this) {
@@ -60,13 +64,15 @@ private val DefaultPin.icon: ImageVector
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenFolder: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(work: FileWork, onOpenFolder: (String) -> Unit, onOpenTrash: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     var pins by remember { mutableStateOf(Storage.pins()) }
     var room by remember { mutableStateOf(Storage.room(context)) }
+    val trashed by work.trashed.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         pins = Storage.pins()
         room = Storage.room(context)
+        work.refreshTrash()
         onPauseOrDispose { }
     }
     Scaffold(
@@ -97,6 +103,9 @@ fun HomeScreen(onOpenFolder: (String) -> Unit, onOpenSettings: () -> Unit) {
             }
             SectionTitle(stringResource(R.string.locations))
             StorageTile(room) { onOpenFolder(Storage.home) }
+            Spacer(Modifier.size(8.dp))
+            TrashTile(trashed.size, onOpenTrash)
+            Spacer(Modifier.size(LocalBars.current.room))
         }
     }
 }
@@ -123,6 +132,23 @@ private fun PinTile(pin: DefaultPin, modifier: Modifier, onClick: () -> Unit) {
                 stringResource(pin.label), style = style, maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
             )
+        }
+    }
+}
+
+@Composable
+private fun TrashTile(count: Int, onClick: () -> Unit) {
+    Surface(onClick, Modifier.fillMaxWidth().testTag("open-trash"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Delete, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Text(stringResource(R.string.trash), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (count > 0) {
+                Text(
+                    pluralStringResource(R.plurals.items, count, count),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

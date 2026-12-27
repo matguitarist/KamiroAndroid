@@ -42,12 +42,20 @@ object OpenFile {
         return start(context, if (choose) Intent.createChooser(view, null) else view)
     }
 
-    fun share(context: Context, item: FileItem, type: String): Boolean {
-        val address = address(context, item)
-        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, address)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        send.clipData = ClipData.newRawUri(item.name, address)
-        return start(context, Intent.createChooser(send, null))
+    /** Offers the files to other apps. False when Android can't take that many at once. */
+    fun share(context: Context, items: List<FileItem>, type: String): Boolean {
+        val addresses = items.mapTo(ArrayList()) { address(context, it) }
+        val send = if (addresses.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, addresses.first())
+        else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, addresses)
+        send.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(items.first().name, addresses.first()).apply { addresses.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        return try {
+            start(context, Intent.createChooser(send, null))
+        } catch (error: RuntimeException) {
+            // Android limits what one app hands to another: thousands of addresses don't fit.
+            AppLog.w("Open", "Can't share ${items.size} files at once", error)
+            false
+        }
     }
 
     fun copyText(context: Context, text: String) {

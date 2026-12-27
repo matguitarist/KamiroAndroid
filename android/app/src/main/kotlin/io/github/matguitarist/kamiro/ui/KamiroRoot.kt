@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,16 +36,19 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.matguitarist.androidlib.log.LogViewerScreen
 import io.github.matguitarist.androidlib.shell.rememberReduceMotion
 import io.github.matguitarist.kamiro.BuildConfig
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.data.Storage
 
 private const val HOME = "home"
 private const val SETTINGS = "settings"
 private const val LOG = "log"
+private const val TRASH = "trash"
 
 private fun folderRoute(path: String, show: String? = null) =
     "folder?path=${Uri.encode(path)}" + if (show == null) "" else "&show=${Uri.encode(show)}"
@@ -79,6 +83,10 @@ fun KamiroRoot(snapshot: Snapshot?) {
 private fun Screens(snapshot: Snapshot?) {
     val nav = rememberNavController()
     val still = rememberReduceMotion()
+    val work = (LocalContext.current.applicationContext as KamiroApp).work
+    val here by nav.currentBackStackEntryAsState()
+    CompositionLocalProvider(LocalBars provides remember { BottomBars() }) {
+    Box {
     NavHost(
         navController = nav,
         startDestination = HOME,
@@ -99,7 +107,9 @@ private fun Screens(snapshot: Snapshot?) {
         composable(HOME) {
             Page {
                 HomeScreen(
+                    work,
                     onOpenFolder = { nav.navigate(folderRoute(it)) },
+                    onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                 )
             }
@@ -120,6 +130,7 @@ private fun Screens(snapshot: Snapshot?) {
                 )
             }
         }
+        composable(TRASH) { Page { TrashScreen(work, onBack = { nav.popBackStack() }) } }
         composable(SETTINGS) {
             Page { SettingsScreen(onBack = { nav.popBackStack() }, onOpenLog = { nav.navigate(LOG) { launchSingleTop = true } }) }
         }
@@ -134,6 +145,13 @@ private fun Screens(snapshot: Snapshot?) {
             }
         }
     }
+    WorkOverlay(
+        work,
+        folder = here?.arguments?.getString("path"),
+        pasteBar = here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true },
+    )
+    }
+    }
     // Once: a restart (the dark theme, a turn of the phone) already comes back to the page.
     var there by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -141,6 +159,7 @@ private fun Screens(snapshot: Snapshot?) {
         there = true
         when (wanted.page) {
             "home" -> Unit
+            "trash" -> nav.navigate(TRASH)
             "settings" -> nav.navigate(SETTINGS)
             "log" -> nav.navigate(LOG)
             else -> nav.navigate(folderRoute(wanted.path ?: Storage.home))

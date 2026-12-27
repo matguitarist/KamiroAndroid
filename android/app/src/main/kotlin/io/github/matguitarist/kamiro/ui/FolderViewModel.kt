@@ -1,7 +1,10 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.app.Application
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -15,7 +18,9 @@ import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.FileItem
 import io.github.matguitarist.kamiro.model.FolderView
 import io.github.matguitarist.kamiro.model.PathInput
+import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.system.OpenFile
+import io.github.matguitarist.kamiro.work.FileWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -48,6 +53,10 @@ sealed interface PathTarget {
 class FolderViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(app) {
     val path: String = checkNotNull(saved["path"])
     private val settings = (app as KamiroApp).settings
+    val work: FileWork = (app as KamiroApp).work
+
+    /** What's chosen, as last touched: the screen leaves out what isn't in the folder anymore. */
+    var selection by mutableStateOf(Selection())
     private val index = FileIndex(app.contentResolver, Storage.home)
     val view: StateFlow<FolderView> = settings.folderView
 
@@ -103,6 +112,9 @@ class FolderViewModel(app: Application, saved: SavedStateHandle) : AndroidViewMo
     fun show(view: FolderView) = settings.setFolderView(view)
 
     suspend fun typeOf(item: FileItem): String = withContext(Dispatchers.IO) { OpenFile.typeOf(item) }
+
+    /** The type that covers them all, to share them together. */
+    suspend fun typeOf(items: List<FileItem>): String = withContext(Dispatchers.IO) { Selection.commonType(items.map(OpenFile::typeOf)) }
 
     suspend fun follow(text: String): PathTarget = withContext(Dispatchers.IO) {
         val target = PathInput.resolve(text, path, Storage.home)?.let(::File)

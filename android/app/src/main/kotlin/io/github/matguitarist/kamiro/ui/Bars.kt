@@ -1,0 +1,164 @@
+package io.github.matguitarist.kamiro.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.matguitarist.kamiro.R
+import io.github.matguitarist.kamiro.files.Load
+import io.github.matguitarist.kamiro.files.Way
+import io.github.matguitarist.kamiro.work.Running
+import kotlinx.coroutines.delay
+
+/** What the bars at the bottom of the app share with the screens. */
+class BottomBars {
+    /** A screen shows a bar of its own, so the paste bar waits. */
+    var taken by mutableStateOf(false)
+    /** The room the app's bars take: lists scroll past it. */
+    var room by mutableStateOf(0.dp)
+}
+
+val LocalBars = compositionLocalOf { BottomBars() }
+
+/** Room for a floating bar and its margins. */
+val BAR_ROOM: Dp = 96.dp
+
+/** A bar that floats over the list. */
+@Composable
+fun FloatingBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = 6.dp,
+        content = content,
+    )
+}
+
+/** An icon with its word. [spoken] says more when the word is short. */
+@Composable
+fun BarButton(
+    icon: ImageVector, label: String, tag: String, modifier: Modifier = Modifier, spoken: String = label, enabled: Boolean = true, onClick: () -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+    Surface(
+        onClick, modifier.testTag(tag).semantics { contentDescription = spoken }, enabled,
+        shape = MaterialTheme.shapes.large, color = androidx.compose.ui.graphics.Color.Transparent,
+    ) {
+        Column(
+            Modifier.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 8.dp).clearAndSetSemantics { },
+            Arrangement.Center, Alignment.CenterHorizontally,
+        ) {
+            Icon(icon, null, tint = color)
+            Spacer(Modifier.size(4.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** What was cut or copied, following from folder to folder. [onPaste] is null where nothing can be pasted. */
+@Composable
+fun PasteBar(waiting: List<Load>, busy: Boolean, onPaste: (() -> Unit)?, onList: () -> Unit, onEmpty: () -> Unit) {
+    FloatingBar(Modifier.testTag("paste-bar")) {
+        Row(Modifier.padding(start = 4.dp, end = 12.dp).heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onEmpty, Modifier.testTag("empty-waiting")) { Icon(Icons.Outlined.Close, stringResource(R.string.empty_waiting)) }
+            Column(Modifier.weight(1f).clickable(onClick = onList).testTag("waiting").heightIn(min = 48.dp).padding(horizontal = 4.dp), Arrangement.Center) {
+                val count = waiting.size
+                val text = when {
+                    waiting.all { it.way == Way.Move } -> R.plurals.waiting_cut
+                    waiting.all { it.way == Way.Copy } -> R.plurals.waiting_copy
+                    else -> R.plurals.waiting
+                }
+                Text(pluralStringResource(text, count, count), style = MaterialTheme.typography.titleSmall)
+                if (onPaste == null) {
+                    Text(
+                        stringResource(R.string.paste_elsewhere), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (onPaste != null) {
+                Button(onPaste, Modifier.testTag("paste"), enabled = !busy) {
+                    Icon(Icons.Outlined.ContentPaste, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.paste))
+                }
+            }
+        }
+    }
+}
+
+/** How far a transfer is. It only shows past half a second: most are over before that. */
+@Composable
+fun TransferCard(running: Running, onStop: () -> Unit) {
+    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(running.since) {
+        while (true) {
+            now = android.os.SystemClock.elapsedRealtime()
+            delay(500)
+        }
+    }
+    if (now - running.since < 500) return
+    FloatingBar(Modifier.testTag("transfer")) {
+        Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    runningTitle(LocalResources.current, running), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.size(8.dp))
+                val part = running.progress.part
+                if (part == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ part }, Modifier.fillMaxWidth())
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    runningDetail(LocalContext.current, running, now - running.since), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            TextButton(onStop, Modifier.testTag("stop")) { Text(stringResource(R.string.stop)) }
+        }
+    }
+}

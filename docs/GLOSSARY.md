@@ -17,12 +17,16 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Paste | Put the waiting items in this folder | Drop, insert | Coller |
 | Paste bar * | The bar that follows with what was cut or copied | Tray, basket, clipboard | Barre de collage |
 | Transfer | A copy, move or archive at work, with progress | Job, task, operation | Transfert |
+| Merge * | Bring two folders with the same name together | Replace (for folders), combine | Fusionner |
 | Replace | The item already there goes to the trash | Overwrite | Remplacer |
 | Keep both | The new item gets "name 2" | Rename, duplicate | Garder les deux |
 | Skip | Leave this item out | Ignore, pass | Ignorer |
 | Move to trash | Can be put back for 30 days | Delete, recycle | Placer dans la corbeille |
 | Put back * | From the trash to where it was | Restore | Remettre en place |
 | Delete immediately | Gone for good | Delete permanently, shred | Supprimer immédiatement |
+| Selection | The items chosen in a folder | Marked, checked | Sélection |
+| Theme | System, Light or Dark | Mode, appearance | Thème |
+| Color * | The app's color: the wallpaper's or a chosen one | Accent (on screen), tint | Couleur |
 | Kind | What a file is: image, video, document… | Type, category | Type |
 | Filter | Narrow this folder's list by name | Search | Filtre |
 | Search | Find items on the whole phone | Find, query | Recherche |

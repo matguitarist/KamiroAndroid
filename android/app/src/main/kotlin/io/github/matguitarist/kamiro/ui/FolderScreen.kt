@@ -1,21 +1,18 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
@@ -33,6 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +56,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.data.Storage
+import io.github.matguitarist.kamiro.files.Reason
+import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.model.Crumbs
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.model.StorageRoot
 import io.github.matguitarist.kamiro.system.OpenFile
 import kotlinx.coroutines.delay
@@ -84,6 +85,27 @@ fun FolderScreen(
     var pathMenu by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var noApp by remember { mutableStateOf<FileItem?>(null) }
+    var naming by remember { mutableStateOf<NameRequest?>(null) }
+    var making by remember { mutableStateOf(false) }
+    var unshared by remember { mutableStateOf(false) }
+
+    val work = model.work
+    val waiting by work.waiting.collectAsStateWithLifecycle()
+    val undoable by work.undoable.collectAsStateWithLifecycle()
+    val reveal by work.reveal.collectAsStateWithLifecycle()
+    val items = (state as? FolderState.Shown)?.items.orEmpty()
+    val selection = remember(model.selection, items) { model.selection.within(items) }
+    val chosen = remember(selection, items) { selection.items(items) }
+    val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
+    val bars = LocalBars.current
+    fun leave() { model.selection = Selection() }
+    BackHandler(!selection.isEmpty) { leave() }
+    if (!selection.isEmpty) {
+        DisposableEffect(bars) {
+            bars.taken = true
+            onDispose { bars.taken = false }
+        }
+    }
 
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
@@ -95,17 +117,15 @@ fun FolderScreen(
         if (item.isFolder) return onOpenFolder(item.path, null)
         scope.launch { if (!OpenFile.open(context, item, model.typeOf(item), choose)) noApp = item }
     }
-    val actions = ItemActions(
-        open = { open(it) },
-        openWith = { open(it, choose = true) },
-        share = { scope.launch { OpenFile.share(context, it, model.typeOf(it)) } },
-        copyPath = { OpenFile.copyText(context, it.path) },
-    )
+    fun share(items: List<FileItem>) {
+        scope.launch { if (OpenFile.share(context, items, model.typeOf(items))) leave() else unshared = true }
+    }
 
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(
+                if (!selection.isEmpty) SelectionTopBar(chosen, ::leave) { model.selection = selection.all(items) }
+                else TopAppBar(
                     title = {
                         Text(crumbs.last().name, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                     },
@@ -113,6 +133,14 @@ fun FolderScreen(
                         IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
                     },
                     actions = {
+                        Box {
+                            IconButton({ making = true }, Modifier.testTag("new")) {
+                                Icon(Icons.Outlined.Add, stringResource(R.string.new_item))
+                            }
+                            NewMenu(making, { making = false }) { new ->
+                                scope.launch { naming = new.copy(name = work.freeName(new.name, model.path, new.isFolder)) }
+                            }
+                        }
                         IconButton({ sorting = true }, Modifier.testTag("sort")) {
                             Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.view_options))
                         }
@@ -120,7 +148,10 @@ fun FolderScreen(
                             IconButton({ pathMenu = true }, Modifier.testTag("more")) {
                                 Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
                             }
-                            PathMenu(pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true })
+                            PathMenu(
+                                pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true },
+                                undoable?.let { done -> stringResource(done.deed.undoLabel) to { work.undo(done) } },
+                            )
                         }
                     },
                     // The address and the list belong with the title: no line or tint between them.
@@ -147,6 +178,7 @@ fun FolderScreen(
             }
         },
     ) { insets ->
+        Box(Modifier.fillMaxSize()) {
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -166,9 +198,29 @@ fun FolderScreen(
                     if (now.items.isEmpty()) {
                         Message(Icons.Outlined.FolderOpen, stringResource(R.string.folder_empty))
                     } else {
-                        ItemList(now.items, view.showHidden, show, page == "item-menu", model, actions)
+                        ItemList(
+                            now.items, model.counts, view.showHidden, selection, cut, bars.room,
+                            show = reveal?.takeIf { it.substringBeforeLast('/') == model.path } ?: show,
+                            onShown = work::revealed,
+                            onOpen = { open(it) },
+                            onSelect = { model.selection = it },
+                            onCount = { model.count(it, view.showHidden) },
+                        )
                     }
             }
+        }
+        if (!selection.isEmpty) {
+            SelectionBar(
+                chosen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+                onCut = { work.cut(chosen); leave() },
+                onCopy = { work.copy(chosen); leave() },
+                onShare = { share(chosen) },
+                onTrash = { work.toTrash(chosen); leave() },
+                onOpenWith = { open(chosen.first(), choose = true); leave() },
+                onRename = { naming = renaming(chosen.first(), context.getString(R.string.rename)) },
+                onCopyPath = { OpenFile.copyText(context, chosen.joinToString("\n") { it.path }); leave() },
+            )
+        }
         }
     }
 
@@ -177,58 +229,28 @@ fun FolderScreen(
         NoAppDialog(
             onDismiss = { noApp = null },
             onText = { noApp = null; OpenFile.open(context, item, OpenFile.TEXT) },
-            onShare = { noApp = null; actions.share(item) },
+            onShare = { noApp = null; share(listOf(item)) },
         )
     }
-}
-
-@Composable
-private fun ItemList(
-    items: List<FileItem>,
-    hidden: Boolean,
-    show: String?,
-    menuOpen: Boolean,
-    model: FolderViewModel,
-    actions: ItemActions,
-) {
-    val list = rememberLazyListState()
-    var shown by rememberSaveable { mutableStateOf(show == null) }
-    var marked by remember { mutableStateOf<String?>(null) }
-
-    // At the top, what arrives above the first row shows; anywhere else, the rows stay under the finger.
-    val first = items.first().path
-    var top by remember { mutableStateOf(first) }
-    if (first != top) {
-        if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
-        top = first
+    naming?.let { asked ->
+        NameDialog(
+            asked,
+            check = { work.checkName(it, model.path, asked.current) },
+            onName = { name ->
+                val renamed = asked.current?.let { path -> items.firstOrNull { it.path == path } }
+                if (asked.current == null) work.make(model.path, name, asked.isFolder)
+                else if (renamed == null) Reason.Gone
+                else work.rename(renamed, name).also { if (it == null) leave() }
+            },
+            onClose = { naming = null },
+        )
     }
-
-    LaunchedEffect(items) {
-        if (shown) return@LaunchedEffect
-        val at = items.indexOfFirst { it.path == show }
-        if (at < 0) return@LaunchedEffect
-        shown = true
-        list.scrollToItem((at - 2).coerceAtLeast(0))
-        marked = show
-    }
-    LaunchedEffect(marked) {
-        if (marked != null) {
-            delay(2_500)
-            marked = null
-        }
-    }
-
-    LazyColumn(
-        Modifier.fillMaxSize().testTag("items"),
-        state = list,
-        contentPadding = PaddingValues(bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-    ) {
-        items(items, key = { it.path }, contentType = { it.isFolder }) { item ->
-            if (item.isFolder) {
-                LaunchedEffect(item.path, item.modified, hidden) { model.count(item, hidden) }
-            }
-            ItemRow(item, model.counts[item.path], marked == item.path, menuOpen && item.name == "Backup.zip", actions)
-        }
+    if (unshared) {
+        AlertDialog(
+            onDismissRequest = { unshared = false },
+            text = { Text(stringResource(R.string.share_failed)) },
+            confirmButton = { TextButton({ unshared = false }) { Text(stringResource(R.string.ok)) } },
+        )
     }
 }
 
@@ -245,7 +267,7 @@ private fun Waiting() {
 
 /** Why there's no list. It can still be pulled to refresh. */
 @Composable
-private fun Message(icon: ImageVector, text: String) {
+fun Message(icon: ImageVector, text: String) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.fillParentMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -1,5 +1,29 @@
 # Kamiro for Android fix log
 
+## 2026-12-26 Changing only the case of a name failed now and then
+Symptom: "three.txt" to "Three.txt" said the name was already used, about one time in three.
+Cause: the item goes through a temporary name, and just after, Android's cache could still say the new spelling exists.
+Fix: `Disk.rename` looks in the folder's own list instead of asking whether the path exists.
+Rule: after changing a name, don't trust `exists` for another spelling of it. A live check that passes once isn't proof: this one passed twice before it failed.
+
+## 2026-12-26 Trashing 1,000 files took 20 seconds
+Symptom: 20 ms per file, where a rename from the shell takes 0.4 ms.
+Cause: each file had its own note, its own folder and its own walk up the path to make sure the trash wasn't inside it.
+Fix: what's trashed together from one folder shares a place and a note (`Trash.put`): 8.5 s, the rest is Android updating its index at each rename.
+Rule: for anything done to many files, count what each one costs, and try it with 1,000 on the phone.
+
+## 2026-12-26 Making a folder during a long copy did nothing
+Symptom: found by rereading. New folder, Rename and Trash waited, silently, for a 5 GB copy to end.
+Cause: all file work took turns on one lock.
+Fix: only transfers take turns (`FileWork`).
+Rule: something quick never waits behind something long without saying so.
+
+## 2026-12-26 Android asked about notifications over Kamiro's own question
+Symptom: the permission prompt covered the sheet that asks what to do with a taken name.
+Cause: it was asked after 3 seconds of any transfer, even one waiting for an answer.
+Fix: only while the copy is moving; the time spent on a question doesn't count in the time left either.
+Rule: ask one thing at a time.
+
 ## 2026-12-26 The back gesture showed two pages melted into one
 Symptom: halfway through the gesture, the folder and the one behind it couldn't be told apart.
 Cause: both have the same background, and the page on top faded as it moved.

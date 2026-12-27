@@ -169,7 +169,8 @@ Acceptance:
 - [live] Hold and drag selects a range and scrolls at the edges; Back or ✕ ends the selection.
 - [snap] The bar has Cut, Copy, Share, Move to trash and More, each at least 48 dp; the title says "3 selected · 12 MB".
 - [unit] Select all takes what the filter shows, not what it hides.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: hold, tap or drag; the top bar has Select all. The size shows when only files are selected: a folder's isn't known without reading it all.
 
 ### S-011 Cut, copy and paste
 As the user, I cut or copy items, even from several folders, walk to another folder with the bar following me, and paste them all there.
@@ -180,7 +181,8 @@ Acceptance:
 - [snap] Cut items stay dimmed until they're pasted; the bar shows how many items wait, and a tap lists them.
 - [unit] Adding from a second folder keeps the first items; ✕ empties the bar and touches no file.
 - [live] What waits in the bar is still there after the system closed Kamiro.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: each item keeps its own way, so one paste can move some and copy others. The bar follows to Home too, where it says to open a folder.
 
 ### S-012 Watch a transfer and stop it
 As the user, a long copy shows its progress and time left, goes on when I leave Kamiro, and stops cleanly.
@@ -191,7 +193,8 @@ Acceptance:
 - [unit] Each file is written under a hidden temporary name and renamed once whole; Stop, an error or a full disk leaves the originals and no half file.
 - [live] Copying 5 GB goes on with the screen off; killing the app in the middle leaves nothing broken, and the next start says what wasn't copied.
 - [unit] Not enough room is said before the first byte.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: 5 GB copied in about 20 s with the screen off; stopped and killed midway, nothing half-made stayed. What's quick (a folder, a name, the trash) doesn't wait for a transfer. There's one storage for now, so moving to another one is only checked by unit tests.
 
 ### S-013 Decide on name conflicts
 As the user, when a name is taken I choose Replace, Keep both or Skip, for one item or all.
@@ -201,7 +204,8 @@ Acceptance:
 - [unit] Replace sends the old file to the trash, and puts it back if the new one doesn't arrive.
 - [unit] An item can't replace itself or a folder it's in; two folders with the same name merge.
 - [snap] The sheet shows both items' picture, size and date.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: for two folders, Replace is called Merge, and a name taken inside asks again. Swiping the sheet away stops the transfer.
 
 ### S-014 Rename an item
 As the user, I rename an item, with the name selected and the extension left alone.
@@ -211,7 +215,8 @@ Acceptance:
 - [unit] Refuses an empty name, "/", a name that's taken and one over 255 bytes, each with its reason under the field.
 - [unit] Changing only the case ("photo" to "Photo") works, though the phone's storage ignores case.
 - [live] Changing the extension asks first.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: in the selection's More menu.
 
 ### S-015 Make a folder or a file
 As the user, I make a new folder, or an empty text or Markdown file, right where I am.
@@ -220,7 +225,8 @@ Depends: S-014
 Acceptance:
 - [unit] When the name is taken, "New folder 2" is suggested.
 - [live] The new item scrolls into view, highlighted.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: the + in the top bar: folder, text file, Markdown file.
 
 ### S-016 Move to trash
 As the user, I move items to the trash, and Undo is right there.
@@ -230,7 +236,8 @@ Acceptance:
 - [unit] The trash is a hidden folder on the same storage, so moving to it is a rename; where each item came from is saved before it moves.
 - [live] Trashed photos leave the gallery, and come back to it when put back.
 - [unit] No question asked; Undo in the snackbar puts everything back.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: .Kamiro-trash on the phone's storage; debug and test copies have their own. 1,000 files take 8.5 s, nearly all of it Android updating its index.
 
 ### S-017 Put back or empty the trash
 As the user, I open the trash from Home, put items back where they were, or empty it.
@@ -240,7 +247,8 @@ Acceptance:
 - [unit] Put back makes the missing folders again and keeps both when the name is taken.
 - [unit] Items older than 30 days are deleted when Kamiro opens; the page says how many days are left.
 - [live] Empty trash and Delete immediately ask first, name the action and count the items.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Trash is on Home, with the days left and where each item came from.
 
 ### S-018 Undo a change
 As the user, I undo my last move, copy, rename, new item or trash.
@@ -250,7 +258,8 @@ Acceptance:
 - [unit] Each kind of change has its undo, and a batch undoes as one step.
 - [unit] Undo goes on past an item that can't go back and says which one.
 - [live] Undo stays in the folder's menu after the snackbar is gone, until Kamiro closes.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: undoing a copy or a new item puts it in the trash, never deletes it.
 
 ### S-019 Share files
 As the user, I share the selection with any app.
@@ -259,7 +268,8 @@ Depends: S-010
 Acceptance:
 - [live] One photo, several files of different kinds, and an APK arrive in Gmail and Quick Share.
 - [unit] A folder can't be shared as it is: the bar offers Compress and share once S-033 is done.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Android's share sheet opens with several files; nothing was sent, so arriving in Gmail and Quick Share is for the owner to try.
 
 ## M3 Find (0.3.0)
 
@@ -458,7 +468,7 @@ As the user, I choose the language, hidden files, folders on top, trash days, co
 Screens: settings, settings-dark
 Depends: S-001
 Acceptance:
-- [unit] Colors: wallpaper (the default) or Kamiro's blue.
+- [unit] Theme: System, Light or Dark. Color: the wallpaper's (the default) or one of nine. Text is readable (4.5:1) in each. Built early, 2026-12-26, at the owner's request.
 - [live] The app lock also hides Kamiro in the recent apps (AndroidLib's `AppLock`).
 Status: todo
 

@@ -16,6 +16,12 @@ MAIN = f"{PKG}/io.github.matguitarist.kamiro.MainActivity"
 # The same start as from the home screen, so coming back finds the same task.
 LAUNCHER = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
 SEED = "/storage/emulated/0/Kamiro-seed"
+# Everything that moves, renames or deletes does it here, and nowhere else.
+MOVES = f"{SEED}/Moves"
+TRASH = f"{SEED}/.trash"
+NIGHT = os.environ.get("NIGHT", "no")
+SHOTS = os.environ.get("SHOTS")
+LANG = os.environ.get("LANG_TAG", "en")
 
 
 def serial():
@@ -103,7 +109,7 @@ def in_front():
 
 def start(path, page="browse"):
     sh(f"am force-stop {PKG}")
-    sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER} --es page {page} --es path '{path}' --es night no")
+    sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER} --es page {page} --es path '{path}' --es night {NIGHT} --es trash {TRASH}")
     time.sleep(1.5)
 
 
@@ -174,10 +180,352 @@ def look():
         sh(f"cmd uimode night {phone}")
 
 
+def names(folder):
+    """What's really on the storage."""
+    return sorted(line for line in sh(f"ls -A '{folder}'").splitlines() if line)
+
+
+def text(path):
+    return sh(f"cat '{path}'").strip()
+
+
+def shot(name):
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        with open(f"{SHOTS}/{name}.png", "wb") as out:
+            out.write(subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def fresh():
+    """The sample files for moving, made again from nothing."""
+    sh(f"am force-stop {PKG}")
+    # A run that stopped midway isn't this one's business.
+    sh(f"run-as {PKG} rm -f files/transfer")
+    sh(f"rm -rf '{MOVES}' '{TRASH}'; mkdir -p '{MOVES}/A' '{MOVES}/B'")
+    sh(f"cd '{MOVES}/A'; for n in one two three; do echo $n > $n.txt; done; mkdir Sub; echo deep > Sub/deep.txt")
+
+
+def gone_or(what, seconds=5):
+    """Waits until it isn't on screen anymore."""
+    end = time.time() + seconds
+    while find(what) and time.time() < end:
+        time.sleep(0.3)
+    return not find(what)
+
+
+def until(test, seconds=5):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def drag(start, end, still):
+    """Holds at a point, drags to another, and stays there for some seconds."""
+    (x, y), (a, b) = start, end
+    steps = "".join(f"input motionevent MOVE {x + (a - x) * n // 6} {y + (b - y) * n // 6}; " for n in range(1, 7))
+    sh(f"input motionevent DOWN {x} {y}; sleep 0.8; {steps} sleep {still}; input motionevent UP {a} {b}")
+    time.sleep(0.6)
+
+
+def moves():
+    """Select, cut, copy, paste, conflicts, rename, new, trash and undo."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    fresh()
+    start(A)
+    hold("one.txt")
+    check((find("selected") or [""])[0].startswith("1 selected"), "holding an item selects it", find("selected"))
+    tap("two.txt")
+    check(find("selected")[0].startswith("2 selected"), "a tap adds another", find("selected"))
+    shot("select")
+    back()
+    check(not find("selected") and "one.txt" in items(), "Back ends the selection and stays in the folder")
+
+    start(f"{SEED}/Folders")
+    rows = [node for node in screen() if node[2] == "item"]
+    x, y = middle(rows[1])
+    bottom = max(node[3][3] for node in rows)
+    drag((x, y), (x, bottom - 60), 2)
+    count = int(find("selected")[0].split()[0])
+    check(count > len(rows), f"holding and dragging takes a range and scrolls at the edge ({count} items)", len(rows))
+    tap("select-all")
+    check(find("selected")[0].startswith("60 selected"), "Select all", find("selected"))
+    back()
+
+    start(A)
+    hold("one.txt"); tap("two.txt"); tap("cut")
+    wait("2 items to move")
+    shot("cut-dimmed")
+    tap("Go to Moves"); tap("B")
+    shot("paste-bar")
+    tap("paste")
+    wait("2 items moved")
+    check(names(B) == ["one.txt", "two.txt"] and names(A) == ["Sub", "three.txt"], "cut and paste moves", (names(A), names(B)))
+    tap("Undo")
+    check(until(lambda: names(A) == ["Sub", "one.txt", "three.txt", "two.txt"]) and names(B) == [], "Undo moves them back", (names(A), names(B)))
+
+    start(A)
+    for _ in range(2):
+        hold("one.txt"); tap("copy"); tap("paste")
+        wait("1 item copied")
+    check(names(A)[:4] == ["Sub", "one copy 2.txt", "one copy.txt", "one.txt"], "copying in the same folder makes name copy, name copy 2", names(A))
+
+    hold("Sub"); tap("cut")
+    tap("Go to Moves"); tap("B")
+    sh(f"echo b > '{B}/b.txt'")
+    wait("b.txt")
+    hold("b.txt"); tap("copy")
+    wait("2 items to paste")
+    ok("a second folder adds to the paste bar")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1)
+    sh(f"am kill {PKG}")
+    time.sleep(1)
+    check(not sh(f"pidof {PKG}").strip(), "Android closed Kamiro in the background")
+    sh(f"am start -n {MAIN} {LAUNCHER}")
+    wait("2 items to paste")
+    ok("and what waits is still there")
+    tap("waiting")
+    wait("Waiting to be pasted")
+    shot("waiting-list")
+    check(find("Sub") and find("b.txt"), "a tap on the bar lists it")
+    back()
+    tap("empty-waiting")
+    check(gone_or("paste-bar") and "Sub" in names(A) and names(B) == ["b.txt"], "emptying the bar touches no file")
+
+    fresh()
+    sh(f"echo old > '{B}/one.txt'; echo old > '{B}/two.txt'")
+    start(A)
+    hold("one.txt"); tap("two.txt"); tap("copy")
+    tap("Go to Moves"); tap("B"); tap("paste")
+    wait("“one.txt” is already here")
+    shot("conflict")
+    tap("replace")
+    wait("“two.txt” is already here")
+    tap("keep-both")
+    wait("2 items copied")
+    check(names(B) == ["one.txt", "two 2.txt", "two.txt"] and text(f"{B}/one.txt") == "one" and text(f"{B}/two.txt") == "old",
+          "Replace and Keep both do what they say", names(B))
+    tap("more"); tap("undo")
+    check(until(lambda: names(B) == ["one.txt", "two.txt"] and text(f"{B}/one.txt") == "old"), "Undo from the menu brings the old one back", names(B))
+
+    start(A)
+    hold("three.txt"); tap("selection-more"); tap("rename")
+    shot("rename")
+    sh("input text one")
+    wait("This name is already used here.")
+    ok("a taken name says so")
+    sh("input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; input text Three")
+    time.sleep(0.5)
+    tap("confirm-name")
+    check(until(lambda: "Three.txt" in names(A)) and "three.txt" not in names(A), "renames by case alone", names(A))
+    # Right after a change of case, Android's cache may still know the old spelling: back and forth, it must hold.
+    for n in range(6):
+        old, new = ("Three", "three") if n % 2 == 0 else ("three", "Three")
+        hold(f"{old}.txt"); tap("selection-more"); tap("rename")
+        sh(f"input text {new}")
+        time.sleep(0.4)
+        tap("confirm-name")
+        check(until(lambda: f"{new}.txt" in names(A)), f"and {old} to {new}", names(A))
+    hold("Three.txt"); tap("selection-more"); tap("rename")
+    sh("input keycombination 113 29; input text notes.md")
+    time.sleep(0.5)
+    tap("confirm-name")
+    wait("Change “.txt” to “.md”?")
+    shot("extension")
+    tap("keep-extension")
+    check(until(lambda: "notes.txt" in names(A)), "another extension asks first, and the old one can stay", names(A))
+
+    for expected in ("New folder", "New folder 2"):
+        tap("new")
+        shot("new-menu")
+        tap("new-folder")
+        wait(expected)
+        tap("confirm-name")
+        check(until(lambda: expected in names(A)), f"makes {expected}", names(A))
+    tap("new"); tap("new-markdown")
+    tap("confirm-name")
+    wait("Untitled.md")
+    check("Untitled.md" in names(A), "makes a Markdown file, and shows it")
+
+
+def trash():
+    """The trash, the gallery, and the trash page."""
+    A = f"{MOVES}/A"
+    fresh()
+    sh(f"screencap -p '{A}/kamiro-picture.png'")
+    sh(f"content call --uri content://media --method scan_file --arg '{A}/kamiro-picture.png'")
+    known = lambda: "kamiro-picture.png" in sh(
+        "content query --uri content://media/external/images/media --projection _display_name:_data --where \"_display_name='kamiro-picture.png'\"")
+    check(until(known), "the gallery knows the picture")
+    start(A)
+    hold("kamiro-picture.png"); tap("one.txt"); tap("trash")
+    wait("2 items moved to the trash")
+    shot("trash-snackbar")
+    check(names(A) == ["Sub", "three.txt", "two.txt"], "the items leave their folder", names(A))
+    check(until(lambda: not known()), "the picture leaves the gallery")
+    tap("Undo")
+    check(until(lambda: "kamiro-picture.png" in names(A) and "one.txt" in names(A)), "Undo puts them back", names(A))
+    check(until(known, 10), "and the picture is in the gallery again")
+
+    hold("one.txt"); tap("two.txt"); tap("Sub"); tap("trash")
+    wait("3 items moved to the trash")
+    back(); time.sleep(0.5)
+    tap("open-trash")
+    wait("Items stay here for 30 days.")
+    shot("trash")
+    check(sorted(items()) == ["Sub", "one.txt", "two.txt"], "the trash page lists them", items())
+    sh(f"rm -rf '{A}/Sub'; echo other > '{A}/one.txt'")
+    tap("one.txt"); tap("Sub")
+    shot("trash-select")
+    tap("put-back")
+    check(until(lambda: "one 2.txt" in names(A) and text(f"{A}/Sub/deep.txt") == "deep") and text(f"{A}/one.txt") == "other",
+          "put back keeps both when the name is taken", names(A))
+    tap("empty-trash")
+    wait("Delete 1 item?")
+    shot("trash-empty-ask")
+    tap("cancel")
+    check(find("two.txt"), "emptying asks first, and Cancel keeps everything")
+    tap("empty-trash"); tap("delete")
+    wait("The trash is empty")
+    check(names(f"{TRASH}/files") == [] and names(f"{TRASH}/info") == [], "then nothing is left of it")
+    shot("trash-empty")
+
+
+def many():
+    """1,000 files at once."""
+    folder = f"{MOVES}/Many"
+    fresh()
+    sh(f"mkdir '{folder}'; cd '{folder}'; i=0; while [ $i -lt 1000 ]; do echo $i > f$i.txt; i=$((i+1)); done")
+    start(folder)
+    hold("f0.txt"); tap("select-all")
+    check(find("selected")[0].startswith("1,000 selected"), "selects 1,000 files", find("selected"))
+    x, y = middle(wait("trash"))
+    began = time.time()
+    sh(f"input tap {x} {y}")
+    check(until(lambda: sh(f"ls -A '{folder}' | wc -l").strip() == "0", 60), f"1,000 files to the trash in {time.time() - began:.1f} s")
+    wait("1,000 items moved to the trash", 15)
+    x, y = middle(wait("Undo"))
+    began = time.time()
+    sh(f"input tap {x} {y}")
+    check(until(lambda: sh(f"ls -A '{folder}' | wc -l").strip() == "1000", 60), f"and back in {time.time() - began:.1f} s")
+    sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def share():
+    """Android's share sheet opens; nothing is sent."""
+    start(SEED)
+    hold("data.json"); tap("Backup.zip"); tap("share")
+    time.sleep(2)
+    check(PKG not in in_front(), f"several files open Android's share sheet: {in_front().split(' u0 ')[-1].strip(' }')}")
+    shot("share")
+    back()
+    hold("Empty")
+    check(find("A folder can’t be shared as it is."), "a folder can't be shared as it is")
+
+
+def tour():
+    """Pictures of the new screens, found by tags and file names only: for any language (LANG_TAG, NIGHT, SHOTS)."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    fresh()
+    sh(f"screencap -p '{A}/picture.png'; cp '{A}/picture.png' '{B}/picture.png'; echo b > '{B}/one.txt'")
+    start(A)
+    hold("one.txt"); tap("picture.png")
+    shot("select")
+    tap("cut")
+    shot("cut-dimmed")
+    back(); back()
+    start(B)
+    tap("paste")
+    wait("keep-both")
+    shot("conflict")
+    tap("keep-both"); wait("keep-both"); tap("skip")
+    time.sleep(1)
+    shot("said")
+    tap("more")
+    shot("undo-menu")
+    back()
+    tap("new")
+    shot("new-menu")
+    tap("new-folder")
+    shot("new-folder")
+    sh("input text one.txt")
+    time.sleep(1)
+    shot("name-taken")
+    start(A)
+    hold("three.txt"); tap("two.txt"); tap("trash")
+    shot("trash-snackbar")
+    back(); time.sleep(0.5)
+    shot("home")
+    tap("open-trash")
+    tap("two.txt")
+    shot("trash")
+    tap("delete-now")
+    shot("delete-ask")
+    tap("cancel")
+    sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def big():
+    """A 5 GB copy with the screen off, one that's stopped, and one that's killed. Needs 11 GB free; takes it all away after."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    fresh()
+    try:
+        print("     making 5 GB…", flush=True)
+        sh(f"dd if=/dev/zero of='{A}/big.bin' bs=4194304 count=1250 2>/dev/null")
+        size = sh(f"stat -c %s '{A}/big.bin'").strip()
+
+        def paste():
+            start(A)
+            hold("big.bin"); tap("copy")
+            tap("Go to Moves"); tap("B")
+            x, y = middle(wait("paste"))
+            sh(f"input tap {x} {y}")
+
+        paste()
+        time.sleep(1.2)
+        shot("transfer")
+        check(any(name.startswith(".Kamiro-copy-") for name in names(B)) and "big.bin" not in names(B), "it's under a hidden name until it's whole", names(B))
+        began = time.time()
+        sh("input keyevent KEYCODE_HOME; input keyevent KEYCODE_SLEEP")
+        time.sleep(2)
+        service = "TransferService" in sh(f"dumpsys activity services {PKG}")
+        done = until(lambda: names(B) == ["big.bin"], 240)
+        sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        check(done and sh(f"stat -c %s '{B}/big.bin'").strip() == size, f"5 GB copied with the screen off in {time.time() - began:.0f} s", names(B))
+        check(service, "Android was told, with a notification")
+        sh(f"rm '{B}/big.bin'")
+
+        paste()
+        time.sleep(1.5)
+        # The screen can't be read while the bar moves: Stop is at the end of the card.
+        wide, high = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+        sh(f"input tap {int(wide * 0.88)} {int(high * 0.919)}")
+        check(until(lambda: names(B) == []) and sh(f"stat -c %s '{A}/big.bin'").strip() == size, "Stop leaves the original and no half file", names(B))
+
+        paste()
+        # +, New folder, Enter, by their places: the screen can't be read now.
+        sh(f"input tap {int(wide * 0.697)} {int(high * 0.082)}; sleep 0.7; input tap {int(wide * 0.8)} {int(high * 0.145)}; sleep 1; input keyevent KEYCODE_ENTER")
+        check(until(lambda: "New folder" in names(B)) and len(names(B)) == 2, "a folder can be made during a copy", names(B))
+        sh(f"rmdir '{B}/New folder'")
+        sh(f"am force-stop {PKG}")
+        check(len(names(B)) == 1 and names(B)[0].startswith(".Kamiro-copy-"), "killed in the middle, only the hidden copy is there", names(B))
+        start(B)
+        wait("The last transfer didn’t finish")
+        shot("interrupted")
+        check(find("big.bin") and names(B) == [], "the next start says so, and cleaned it up", names(B))
+        tap("ok")
+        check(sh(f"stat -c %s '{A}/big.bin'").strip() == size, "the original never moved")
+    finally:
+        sh(f"rm -rf '{MOVES}'")
+
+
 def main():
     sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
     sh(f"cmd locale set-app-locales {PKG} --locales en")
-    sh(f"rm -f {SEED}/arrived.txt")
+    sh(f"rm -rf {SEED}/arrived.txt '{MOVES}' '{TRASH}'")
 
     start(SEED)
     seen = items()
@@ -252,10 +600,6 @@ def main():
     ok("a file's path opens its folder with the file in view")
 
     start(SEED)
-    hold("Backup.zip")
-    wait("Open with…")
-    ok("holding an item opens its menu")
-    back()
     sh("input swipe 540 1700 540 700 300")
     time.sleep(1)
     tap("strange.xyzzy")
@@ -309,18 +653,18 @@ def main():
         print("     SKIP the switch itself: Android's page has other words here")
     sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
     sh(f"am force-stop {PKG}")
-    print(f"{passed} passed")
 
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
-        sh(f"cmd locale set-app-locales {PKG} --locales en")
+        sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
         for name in sys.argv[1:]:
             parts[name]()
         print(f"{passed} passed")
     else:
-        look()
-        main()
+        for name in ("look", "moves", "trash", "many", "share", "big", "browse"):
+            parts[name]()
+        print(f"{passed} passed")

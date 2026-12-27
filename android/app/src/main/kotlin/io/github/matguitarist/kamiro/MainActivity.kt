@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
             val settings = (application as KamiroApp).settings
             settings.setAppearance(settings.appearance.value.copy(accent = Accent.valueOf(name)))
         }
+        intent.getStringExtra("trash")?.let { (application as KamiroApp).work.useTrash(it) }
         val page = intent.getStringExtra("page") ?: return null
         return Snapshot(page, intent.getStringExtra("path"))
     }

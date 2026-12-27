@@ -66,6 +66,91 @@
     <string name="accent_pink">Pink</string>
     <string name="accent_purple">Purple</string>
     <string name="accent_graphite">Graphite</string>
+    <string name="cut">Cut</string>
+    <string name="copy">Copy</string>
+    <string name="paste">Paste</string>
+    <string name="trash_short">Trash</string>
+    <string name="move_to_trash">Move to trash</string>
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <string name="clear_selection">Clear selection</string>
+    <string name="selected_size">%1$s · %2$s</string>
+    <string name="rename">Rename</string>
+    <string name="share_folder">A folder can’t be shared as it is.</string>
+    <string name="share_failed">These files can’t be shared together. Try with fewer.</string>
+    <string name="new_item">New</string>
+    <string name="new_folder">New folder</string>
+    <string name="new_text">New text file</string>
+    <string name="new_markdown">New Markdown file</string>
+    <string name="untitled">Untitled</string>
+    <string name="name">Name</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="name_empty">Type a name.</string>
+    <string name="name_slash">A name can’t contain “/”.</string>
+    <string name="name_dots">This name is reserved.</string>
+    <string name="name_too_long">This name is too long.</string>
+    <string name="name_taken">This name is already used here.</string>
+    <string name="extension_title">Change “%1$s” to “%2$s”?</string>
+    <string name="extension_none">no extension</string>
+    <string name="extension_hint">The file may open in another app, or in none.</string>
+    <string name="extension_use">Change</string>
+    <string name="extension_keep">Keep “%1$s”</string>
+    <string name="paste_elsewhere">Open a folder to paste</string>
+    <string name="paste_bar">Waiting to be pasted</string>
+    <string name="remove_waiting">Take %1$s out</string>
+    <string name="empty_waiting">Empty the paste bar</string>
+    <string name="copy_word">copy</string>
+    <string name="transfers">Transfers</string>
+    <string name="stop">Stop</string>
+    <string name="needs_answer">Kamiro needs your answer.</string>
+    <string name="progress_bytes">%1$s of %2$s</string>
+    <string name="progress_left">%1$s · %2$s left</string>
+    <string name="conflict_title">“%1$s” is already here</string>
+    <string name="conflict_arriving">The new one</string>
+    <string name="conflict_existing">The one already here</string>
+    <string name="replace">Replace</string>
+    <string name="replace_hint">If you replace it, the one already here goes to the trash.</string>
+    <string name="merge">Merge</string>
+    <string name="merge_hint">If you merge them, what’s in both folders comes together.</string>
+    <string name="keep_both">Keep both</string>
+    <string name="skip">Skip</string>
+    <string name="for_all">Do the same for the others</string>
+    <string name="undo">Undo</string>
+    <string name="undo_moved">Undo move</string>
+    <string name="undo_copied">Undo copy</string>
+    <string name="undo_pasted">Undo paste</string>
+    <string name="undo_renamed">Undo rename</string>
+    <string name="undo_made">Undo new item</string>
+    <string name="undo_trashed">Undo move to trash</string>
+    <string name="said_renamed">Renamed</string>
+    <string name="said_made">Created</string>
+    <string name="said_undone">Undone</string>
+    <string name="problem_title">Some items weren’t changed</string>
+    <string name="problem_room_title">Not enough room</string>
+    <string name="problem_room">%1$s more is needed. Nothing was copied.</string>
+    <string name="problem_line">%1$s: %2$s</string>
+    <string name="why_gone">it isn’t there anymore</string>
+    <string name="why_taken">the name is already used</string>
+    <string name="why_inside">it can’t go inside itself or replace a folder it’s in</string>
+    <string name="why_refused">Android doesn’t allow it</string>
+    <string name="why_full">the storage is full</string>
+    <string name="why_changed">it changed during the copy</string>
+    <string name="why_other">it didn’t work</string>
+    <string name="interrupted_title">The last transfer didn’t finish</string>
+    <string name="interrupted_hint">Kamiro was closed before the end. These are still where they were:</string>
+    <string name="trash">Trash</string>
+    <string name="trash_empty">The trash is empty</string>
+    <string name="trash_days">Items stay here for 30 days.</string>
+    <string name="trash_from">%1$s · from %2$s</string>
+    <string name="last_day">Last day</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="put_back">Put back</string>
+    <string name="delete_now">Delete immediately</string>
+    <string name="delete_short">Delete</string>
+    <string name="delete_hint">This can’t be undone.</string>
+    <string name="share_short">Share</string>
     <plurals name="items">
         <item quantity="one">%,d item</item>
         <item quantity="other">%,d items</item>
@@ -73,5 +158,89 @@
     <plurals name="bytes">
         <item quantity="one">%,d byte</item>
         <item quantity="other">%,d bytes</item>
+    </plurals>
+    <plurals name="selected">
+        <item quantity="one">%,d selected</item>
+        <item quantity="other">%,d selected</item>
+    </plurals>
+    <plurals name="waiting_cut">
+        <item quantity="one">%,d item to move</item>
+        <item quantity="other">%,d items to move</item>
+    </plurals>
+    <plurals name="waiting_copy">
+        <item quantity="one">%,d item to copy</item>
+        <item quantity="other">%,d items to copy</item>
+    </plurals>
+    <plurals name="waiting">
+        <item quantity="one">%,d item to paste</item>
+        <item quantity="other">%,d items to paste</item>
+    </plurals>
+    <plurals name="moving">
+        <item quantity="one">Moving %,d item…</item>
+        <item quantity="other">Moving %,d items…</item>
+    </plurals>
+    <plurals name="copying">
+        <item quantity="one">Copying %,d item…</item>
+        <item quantity="other">Copying %,d items…</item>
+    </plurals>
+    <plurals name="pasting">
+        <item quantity="one">Pasting %,d item…</item>
+        <item quantity="other">Pasting %,d items…</item>
+    </plurals>
+    <plurals name="trashing">
+        <item quantity="one">Moving %,d item to the trash…</item>
+        <item quantity="other">Moving %,d items to the trash…</item>
+    </plurals>
+    <plurals name="putting_back">
+        <item quantity="one">Putting back %,d item…</item>
+        <item quantity="other">Putting back %,d items…</item>
+    </plurals>
+    <plurals name="deleting">
+        <item quantity="one">Deleting %,d item…</item>
+        <item quantity="other">Deleting %,d items…</item>
+    </plurals>
+    <plurals name="undoing">
+        <item quantity="one">Undoing…</item>
+        <item quantity="other">Undoing…</item>
+    </plurals>
+    <plurals name="said_moved">
+        <item quantity="one">%,d item moved</item>
+        <item quantity="other">%,d items moved</item>
+    </plurals>
+    <plurals name="said_copied">
+        <item quantity="one">%,d item copied</item>
+        <item quantity="other">%,d items copied</item>
+    </plurals>
+    <plurals name="said_pasted">
+        <item quantity="one">%,d item pasted</item>
+        <item quantity="other">%,d items pasted</item>
+    </plurals>
+    <plurals name="said_trashed">
+        <item quantity="one">%,d item moved to the trash</item>
+        <item quantity="other">%,d items moved to the trash</item>
+    </plurals>
+    <plurals name="said_put_back">
+        <item quantity="one">%,d item put back</item>
+        <item quantity="other">%,d items put back</item>
+    </plurals>
+    <plurals name="said_deleted">
+        <item quantity="one">%,d item deleted</item>
+        <item quantity="other">%,d items deleted</item>
+    </plurals>
+    <plurals name="and_more">
+        <item quantity="one">and %,d more</item>
+        <item quantity="other">and %,d more</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%,d day left</item>
+        <item quantity="other">%,d days left</item>
+    </plurals>
+    <plurals name="delete_title">
+        <item quantity="one">Delete %,d item?</item>
+        <item quantity="other">Delete %,d items?</item>
+    </plurals>
+    <plurals name="items_done">
+        <item quantity="one">%2$,d of %1$,d item</item>
+        <item quantity="other">%2$,d of %1$,d items</item>
     </plurals>
 </resources>

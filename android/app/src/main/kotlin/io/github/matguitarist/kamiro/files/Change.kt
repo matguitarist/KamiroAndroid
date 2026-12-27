@@ -17,8 +17,8 @@ sealed interface Change {
 
 /** Undoes changes, the last one first. Nothing is ever deleted: undoing a copy puts it in the trash. */
 class Undo(private val disk: Disk, private val trash: Trash) {
-    /** Goes on past an item that can't go back, which stays where it is. Returns those. */
-    fun run(changes: List<Change>): List<Failure> {
+    /** Goes on past an item that can't go back, which stays where it is. Returns those; [undone] hears of the others. */
+    fun run(changes: List<Change>, undone: (Change) -> Unit = {}): List<Failure> {
         val failures = mutableListOf<Failure>()
         // Copies one after the other go to the trash together: it's much faster.
         val made = mutableListOf<Path>()
@@ -35,6 +35,7 @@ class Undo(private val disk: Disk, private val trash: Trash) {
             trashMade()
             try {
                 undo(change)
+                undone(change)
             } catch (error: IOException) {
                 failures += Failure(nameOf(change), reasonOf(error))
             }

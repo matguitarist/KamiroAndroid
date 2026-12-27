@@ -102,7 +102,7 @@ private val Over.label: Int
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onBack: () -> Unit, onOpenFolder: (path: String, show: String?) -> Unit, onRead: (path: String) -> Unit, model: SearchViewModel = viewModel(),
+    onBack: () -> Unit, pages: Pages, model: SearchViewModel = viewModel(),
 ) {
     val work = model.work
     val results by model.results.collectAsStateWithLifecycle()
@@ -112,7 +112,7 @@ fun SearchScreen(
     val selection = remember(model.selection, items) { model.selection.within(items) }
     val chosen = remember(selection, items) { selection.items(items) }
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
-    val actions = rememberItemActions(work, null, onOpenFolder, onRead)
+    val actions = rememberItemActions(work, null, pages)
     val keyboard = LocalSoftwareKeyboardController.current
     val storage = stringResource(R.string.internal_storage)
     fun leave() { model.selection = Selection() }
@@ -184,16 +184,16 @@ fun SearchScreen(
     }
 
     if (sorting) ViewSheet(model.view, model::show, folders = false) { sorting = false }
-    ItemDialogs(actions, ::leave)
+    ItemDialogs(work, actions, ::leave)
 }
 
 /** "Documents/Taxes", or the storage's name for what isn't in a folder. */
-private fun placeOf(path: String, storage: String): String =
+fun placeOf(path: String, storage: String): String =
     path.substringBeforeLast('/').removePrefix(Storage.home).trim('/').ifEmpty { storage }
 
 /** A thin line while the phone is still being read, past half a second. It always has its room, so nothing jumps. */
 @Composable
-private fun Looking(busy: Boolean) {
+fun Looking(busy: Boolean) {
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(busy) {
         late = false
@@ -252,7 +252,7 @@ private fun Filters(query: SearchQuery, onChange: (SearchQuery) -> Unit) {
 }
 
 @Composable
-private fun <T> MenuChip(label: String, tag: String, value: T?, choices: List<T?>, text: @Composable (T?) -> String, onChoose: (T?) -> Unit) {
+fun <T> MenuChip(label: String, tag: String, value: T?, choices: List<T?>, text: @Composable (T?) -> String, onChoose: (T?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         FilterChip(

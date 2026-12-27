@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -25,12 +24,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
+import io.github.matguitarist.kamiro.data.Settings
 import io.github.matguitarist.kamiro.files.Reason
+import io.github.matguitarist.kamiro.files.Way
+import io.github.matguitarist.kamiro.files.ZipNames
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Pins
 import io.github.matguitarist.kamiro.model.Preview
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.system.OpenFile
+import io.github.matguitarist.kamiro.work.Deed
 import io.github.matguitarist.kamiro.work.FileWork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +51,7 @@ class ItemActions(
     private val scope: CoroutineScope,
     private val work: FileWork,
     private val folder: String?,
-    private val onOpenFolder: (path: String, show: String?) -> Unit,
-    private val onRead: (path: String) -> Unit,
+    private val pages: Pages,
     private val shown: MutableState<String?>,
 ) {
     /** The picture or video that's open, full screen, over the list. */
@@ -60,26 +65,31 @@ class ItemActions(
     var noApp by mutableStateOf<FileItem?>(null)
     var naming by mutableStateOf<NameRequest?>(null)
     var unshared by mutableStateOf(false)
+    /** What's being sent somewhere, while the sheet asks where. */
+    var sending by mutableStateOf<Sending?>(null)
+    /** What goes in a zip, while the sheet asks for its name. */
+    var compressing by mutableStateOf<Compressing?>(null)
     private var renamed: FileItem? = null
 
     fun open(item: FileItem, choose: Boolean = false) {
-        if (item.isFolder) return onOpenFolder(item.path, null)
+        if (item.isFolder) return pages.folder(item.path, null)
+        if (item.isZip && !choose) return pages.zip(item.path, "")
         val preview = if (choose) null else Preview.of(item)
         if (preview?.isMedia == true) {
             tapped = item.path
             previewing = item.path
             return
         }
-        if (preview != null) return onRead(item.path)
+        if (preview != null) return pages.read(item.path)
         scope.launch {
             val type = withContext(Dispatchers.IO) { OpenFile.typeOf(item) }
             // A file with no extension is known by its first bytes.
-            if (!choose && item.extension.isEmpty() && Preview.ofType(type) != null) return@launch onRead(item.path)
+            if (!choose && item.extension.isEmpty() && Preview.ofType(type) != null) return@launch pages.read(item.path)
             if (!OpenFile.open(context, item, type, choose)) noApp = item
         }
     }
 
-    fun openAsText(item: FileItem) = onRead(item.path)
+    fun openAsText(item: FileItem) = pages.read(item.path)
 
     fun closePreview() {
         previewing = null
@@ -98,12 +108,40 @@ class ItemActions(
         scope.launch { naming = new.copy(name = work.freeName(new.name, here, new.isFolder)) }
     }
 
-    fun rename(item: FileItem) {
+    /** One name in a dialog, several on a page of their own. */
+    fun rename(items: List<FileItem>, onDone: () -> Unit) {
+        val item = items.singleOrNull()
+        if (item == null) {
+            work.toRename = items
+            work.onRenaming = onDone
+            return pages.rename()
+        }
         renamed = item
         naming = renaming(item, context.getString(R.string.rename))
     }
 
-    fun showInFolder(item: FileItem) = onOpenFolder(folderOf(item.path), item.path)
+    /** Asks where, then copies or moves there. */
+    fun send(items: List<FileItem>, way: Way) {
+        val title = if (way == Way.Copy) R.plurals.copy_to_title else R.plurals.move_to_title
+        sending = Sending(
+            context.resources.getQuantityString(title, items.size, items.size),
+            context.getString(if (way == Way.Copy) R.string.copy_here else R.string.move_here),
+            from = items.map { folderOf(it.path) }.distinct().singleOrNull(), canStay = way == Way.Copy,
+        ) { work.send(items, way, it) }
+    }
+
+    /** Asks where, then takes [only] out of the zips there, or all of them. */
+    fun extractTo(zips: List<String>, only: List<String> = emptyList()) {
+        sending = Sending(context.getString(R.string.extract_title), context.getString(R.string.extract_here), null, true) { work.extract(zips, it, only) }
+    }
+
+    fun compress(items: List<FileItem>) {
+        val into = folder ?: folderOf(items.first().path)
+        val name = ZipNames.archive(items.map { it.name to it.isFolder }, context.getString(R.string.archive_word))
+        scope.launch { compressing = Compressing(items, into, work.freeName(name, into, isFolder = false)) }
+    }
+
+    fun showInFolder(item: FileItem) = pages.folder(folderOf(item.path), item.path)
 
     fun copyPaths(items: List<FileItem>) = OpenFile.copyText(context, items.joinToString("\n") { it.path })
 
@@ -119,18 +157,18 @@ class ItemActions(
 
 @Composable
 fun rememberItemActions(
-    work: FileWork, folder: String?, onOpenFolder: (path: String, show: String?) -> Unit, onRead: (path: String) -> Unit,
+    work: FileWork, folder: String?, pages: Pages,
 ): ItemActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // The open picture is still open once the phone is turned.
     val shown = rememberSaveable { mutableStateOf<String?>(null) }
-    return remember(context, work, folder) { ItemActions(context, scope, work, folder, onOpenFolder, onRead, shown) }
+    return remember(context, work, folder) { ItemActions(context, scope, work, folder, pages, shown) }
 }
 
-/** The dialogs of [actions]. [onRenamed] hears that the selection has a new name. */
+/** The dialogs and sheets of [actions]. [onDone] hears that what was asked of the selection is on its way. */
 @Composable
-fun ItemDialogs(actions: ItemActions, onRenamed: () -> Unit) {
+fun ItemDialogs(work: FileWork, actions: ItemActions, onDone: () -> Unit) {
     actions.noApp?.let { item ->
         NoAppDialog(
             onDismiss = { actions.noApp = null },
@@ -142,11 +180,13 @@ fun ItemDialogs(actions: ItemActions, onRenamed: () -> Unit) {
         NameDialog(
             asked,
             check = { actions.check(asked, it) },
-            onName = { name -> actions.name(asked, name).also { if (it == null && asked.current != null) onRenamed() } },
+            onName = { name -> actions.name(asked, name).also { if (it == null && asked.current != null) onDone() } },
             onClose = { actions.naming = null },
         )
     }
     if (actions.properties.isNotEmpty()) PropertiesSheet(actions.properties) { actions.properties = emptyList() }
+    actions.sending?.let { sending -> DestinationSheet(sending, work, onSent = onDone) { actions.sending = null } }
+    actions.compressing?.let { asked -> CompressSheet(asked, work, onDone) { actions.compressing = null } }
     if (actions.unshared) {
         AlertDialog(
             onDismissRequest = { actions.unshared = false },
@@ -160,22 +200,41 @@ fun ItemDialogs(actions: ItemActions, onRenamed: () -> Unit) {
 @Composable
 fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileItem>, onLeave: () -> Unit, inSearch: Boolean = false) {
     val bars = LocalBars.current
-    DisposableEffect(bars) {
-        bars.taken = true
-        onDispose { bars.taken = false }
+    bars.Take()
+    val settings = (LocalContext.current.applicationContext as KamiroApp).settings
+    val pins by settings.pins.collectAsStateWithLifecycle()
+    val one = chosen.singleOrNull()
+    val zips = chosen.map { it.path }.takeIf { chosen.all(FileItem::isZip) }
+    val choices = buildList {
+        fun add(text: Int, tag: String, act: () -> Unit) = add(MenuChoice(text, tag, act))
+        if (one != null && inSearch) add(R.string.show_in_folder, "show-in-folder") { actions.showInFolder(one); onLeave() }
+        add(R.string.copy_to, "copy-to") { actions.send(chosen, Way.Copy) }
+        add(R.string.move_to, "move-to") { actions.send(chosen, Way.Move) }
+        add(R.string.rename, "rename") { actions.rename(chosen, onLeave) }
+        add(R.string.compress, "compress") { actions.compress(chosen) }
+        if (zips != null) {
+            add(R.string.extract_here, "extract-here") { work.extract(zips, null); onLeave() }
+            add(R.string.extract_to, "extract-to") { actions.extractTo(zips) }
+        }
+        if (one != null && !one.isFolder) add(R.string.open_with, "open-with") { actions.open(one, choose = true); onLeave() }
+        if (one != null && one.isFolder) add(if (one.path in pins) R.string.unpin else R.string.pin_to_home, "pin") { togglePin(settings, work, one.path); onLeave() }
+        add(R.string.copy_path, "copy-path") { actions.copyPaths(chosen); onLeave() }
+        add(R.string.properties, "properties-of") { actions.properties = chosen }
     }
     SelectionBar(
-        chosen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+        chosen, choices, Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         onCut = { work.cut(chosen); onLeave() },
         onCopy = { work.copy(chosen); onLeave() },
         onShare = { actions.share(chosen, onLeave) },
         onTrash = { work.toTrash(chosen); onLeave() },
-        onOpenWith = { actions.open(chosen.first(), choose = true); onLeave() },
-        onRename = { actions.rename(chosen.first()) },
-        onCopyPath = { actions.copyPaths(chosen); onLeave() },
-        onProperties = { actions.properties = chosen },
-        onShowInFolder = if (inSearch) ({ actions.showInFolder(chosen.first()); onLeave() }) else null,
     )
+}
+
+/** Pins the folder to Home, or takes it off, and says so. */
+fun togglePin(settings: Settings, work: FileWork, path: String) {
+    val isPinned = path in settings.pins.value
+    settings.changePins { Pins.toggling(it, path) }
+    work.say(if (isPinned) Deed.Unpinned else Deed.Pinned)
 }
 
 @Composable

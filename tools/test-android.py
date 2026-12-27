@@ -8,7 +8,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 
 PKG = "io.github.matguitarist.kamiro.test"
@@ -412,6 +414,225 @@ def many():
     sh(f"input tap {x} {y}")
     check(until(lambda: sh(f"ls -A '{folder}' | wc -l").strip() == "1000", 60), f"and back in {time.time() - began:.1f} s")
     sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def type_in(what, letters):
+    """Instead of what a field has."""
+    tap(what)
+    sh(f"input keycombination 113 29; input text '{letters}'")
+    time.sleep(0.6)
+
+
+def more(choice):
+    tap("selection-more")
+    tap(choice)
+
+
+def zips():
+    """Zips from other tools: looking in, taking out, passwords. Then one of Kamiro's own, read on the Mac."""
+    import make_zips
+    A = f"{MOVES}/A"
+    fresh()
+    with tempfile.TemporaryDirectory() as made:
+        make_zips.make(made)
+        for name in sorted(os.listdir(made)):
+            adb("push", f"{made}/{name}", f"{A}/{name}")
+    # "1 item" each way; asked again for every zip below.
+    def taken_out():
+        wait("1 item extracted")
+
+    start(A)
+    tap("Trip.zip")
+    wait("zip-title")
+    shot("zip")
+    check(items() == ["Été à Québec", "Inner.zip", "Read me.txt"], "a zip opens like a folder", items())
+    tap("Été à Québec")
+    check(until(lambda: items() == ["Plans"] + [f"Photo {n}.png" for n in range(1, 5)]), "and so do its folders", items())
+    tap("Photo 2.png")
+    wait("preview")
+    shot("zip-picture")
+    check(not find("preview-trash"), "a picture in it opens, with no Trash: it's a copy")
+    back()
+    back()
+    tap("Read me.txt")
+    check(until(lambda: any("Hello from the zip" in (n[0] or "") for n in screen())), "a text in it can be read")
+    back()
+    tap("Inner.zip")
+    check(until(lambda: items() == ["Deep.txt"]), "a zip in a zip opens too", items())
+    back()
+    hold("Read me.txt")
+    shot("zip-select")
+    tap("extract-here")
+    taken_out()
+    check(text(f"{A}/Read me.txt") == "Hello from the zip", "one file comes out", names(A))
+    tap("extract-here")
+    check(until(lambda: "Trip" in names(A) and names(f"{A}/Trip") == ["Inner.zip", "Read me.txt", "Été à Québec"]),
+          "the whole zip goes in a folder with its name, without macOS's notes", names(f"{A}/Trip"))
+    tap("Undo")
+    check(until(lambda: "Trip" not in names(A)), "Undo takes it away", names(A))
+
+    start(A)
+    hold("Old.zip"); more("extract-here")
+    taken_out()
+    check("Été.txt" in names(A), "accents from an old Windows zip", names(A))
+
+    start(A)
+    tap("Locked.zip")
+    wait("Secret.txt")
+    tap("extract-here")
+    wait("“Locked.zip” has a password")
+    sh("input text wrong")
+    tap("unlock")
+    wait("That isn’t the password.")
+    shot("password-wrong")
+    type_in("password", "kamiro")
+    tap("unlock")
+    taken_out()
+    check(text(f"{A}/Secret.txt") == "secret", "a password: a wrong one says so, the right one opens it")
+
+    start(A)
+    hold("Broken.zip"); more("extract-here")
+    wait("Some items weren’t extracted")
+    shot("zip-broken")
+    back()
+    check(names(f"{A}/Broken") == ["Good.txt"], "a damaged file is named, the good one comes out", names(f"{A}/Broken"))
+
+    start(A)
+    tap("Trap.zip")
+    wait("zip-outside")
+    shot("zip-trap")
+    tap("extract-here")
+    time.sleep(1)
+    check(items() == ["Fine.txt"] and "Outside.txt" not in names(MOVES) and "Trap" not in names(A), "nothing gets out of the folder", names(MOVES))
+
+    adb("logcat", "-c")
+    start(A)
+    tap("Many.zip")
+    wait("File 00000.txt")
+    took = re.findall(r"read 10000 items in (\d+) ms", adb("logcat", "-d", "-s", "Kamiro"))
+    check(took and int(took[0]) < 1500, f"10,000 files in a zip: read in {took[0] if took else '?'} ms")
+
+    fresh()
+    sh(f"echo été > '{A}/Sub/Été à Québec.txt'")
+    for name, password in (("Plain", ""), ("Secret", "kamiro")):
+        start(A)
+        hold("Sub"); tap("one.txt"); more("compress")
+        check(find("Archive.zip"), "several items: Archive.zip")
+        type_in("zip-name", name)
+        if password:
+            type_in("password", password)
+            shot("compress")
+        # The keyboard covers the button on a small screen: the sheet scrolls.
+        tap("zip-make")
+        wait("2 items compressed")
+        with tempfile.TemporaryDirectory() as mac:
+            adb("pull", f"{A}/{name}.zip", f"{mac}/{name}.zip")
+            run = lambda *command: subprocess.run(command, capture_output=True, text=True, cwd=mac)
+            if password:
+                check(run("7zz", "x", f"-p{password}", "-oout", f"{name}.zip").returncode == 0 and run("7zz", "t", "-pno", f"{name}.zip").returncode != 0,
+                      "7-Zip opens the locked one, with its password only")
+            else:
+                check(run("ditto", "-xk", f"{name}.zip", "out").returncode == 0 and run("unzip", "-tq", f"{name}.zip").returncode == 0, "the Mac opens it")
+            got = sorted(unicodedata.normalize("NFC", os.path.relpath(os.path.join(root, file), f"{mac}/out")) for root, _, files in os.walk(f"{mac}/out") for file in files)
+            check(got == ["Sub/deep.txt", "Sub/Été à Québec.txt", "one.txt"], "with every name right", got)
+
+
+def pins():
+    """Pin a folder, reorder, unpin. Ends with the pins as they were."""
+    fresh()
+    start(f"{MOVES}/B")
+    tap("more"); tap("pin-folder")
+    wait("Pinned to Home")
+    launch()
+    wait("pin-B")
+    shot("home-pinned")
+    ok("Pin to Home puts the folder there")
+    order = lambda: [node[3][1] for node in screen() if node[2] == "edit-pin"]
+    tap("edit-pins")
+    count = len(order())
+    handles = [middle(node) for node in screen() if node[2] == "drag-pin"]
+    (x, last), (_, first) = handles[-1], handles[0]
+    steps = "".join(f"input motionevent MOVE {x} {last + (first - 20 - last) * n // 12}; " for n in range(1, 13))
+    sh(f"input motionevent DOWN {x} {last}; {steps} input motionevent UP {x} {first - 20}")
+    time.sleep(0.8)
+    shot("home-edit")
+    top = min(node[3][1] for node in screen() if node[2] == "edit-pin")
+    check(abs(middle(wait("B"))[1] - top) < 160, "dragging moves it to the top")
+    tap("edit-pins")
+    launch()
+    tiles = [node[2] for node in screen() if (node[2] or "").startswith("pin-")]
+    check(tiles[0] == "pin-B", "and it stays there", tiles)
+    sh(f"rm -r '{MOVES}/B'")
+    launch()
+    wait("Not there anymore")
+    shot("home-gone")
+    ok("a pinned folder that's gone says so")
+    tap("edit-pins")
+    tap("Unpin B")
+    check(len(order()) == count - 1, "Unpin takes it off")
+    tap("edit-pins")
+    check(not find("pin-B"), "Home is as before")
+
+
+def rename():
+    """New names for several items at once, and Undo."""
+    A = f"{MOVES}/A"
+    fresh()
+    start(A)
+    hold("one.txt"); tap("three.txt"); tap("two.txt"); more("rename")
+    wait("Rename 3 items")
+    type_in("rule-name", "Trip")
+    shot("rename-items")
+    status = lambda: [node[0] for node in screen() if node[0]]
+    check("3 names will change" in status(), "the page shows what changes before it does", status())
+    tap("rename-all")
+    wait("3 items renamed")
+    check(names(A) == ["Sub", "Trip 1.txt", "Trip 2.txt", "Trip 3.txt"], "a new name numbers them", names(A))
+    check(text(f"{A}/Trip 1.txt") == "one" and text(f"{A}/Trip 2.txt") == "three", "in the order of the list")
+    tap("Undo")
+    check(until(lambda: names(A) == ["Sub", "one.txt", "three.txt", "two.txt"]), "Undo brings every name back", names(A))
+    sh(f"echo 4 > '{A}/Xne.txt'")
+    wait("Xne.txt")
+    hold("one.txt"); tap("two.txt"); more("rename")
+    type_in("rule-find", "o"); type_in("rule-replace", "X")
+    check("1 name can’t be used" in status(), "a taken name stops it", status())
+    shot("rename-taken")
+
+
+def sending():
+    """Copy to and Move to, without the paste bar."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    fresh()
+    start(B)
+    sh(f"echo b > '{B}/b.txt'")
+    wait("b.txt")
+    hold("b.txt"); tap("copy"); tap("paste")
+    wait("1 item copied")
+    start(A)
+    hold("one.txt"); tap("two.txt"); more("move-to")
+    wait("Move 2 items to")
+    shot("move-to")
+    tap("B")
+    wait("2 items moved")
+    check("one.txt" in names(B) and "one.txt" not in names(A), "Move to: one tap on a folder used before", names(B))
+    tap("Undo")
+    check(until(lambda: "one.txt" in names(A)), "and Undo", names(A))
+    hold("three.txt"); more("copy-to")
+    wait("Copy 1 item to")
+    row = middle(wait("B"))[1]
+    arrow = min((node for node in screen() if node[2] == "look-in"), key=lambda node: abs(middle(node)[1] - row))
+    x, y = middle(arrow)
+    sh(f"input tap {x} {y}")
+    wait("send-here")
+    shot("sheet-folder")
+    tap("sheet-new-folder"); tap("confirm-name")
+    check(until(lambda: "New folder" in names(B)), "a new folder from the sheet", names(B))
+    wait("New folder")
+    back()
+    check(find("sheet-folder") and find("sheet-folder")[0] == "B", "Back goes up in the sheet", find("sheet-folder"))
+    tap("sheet-item"); tap("send-here")
+    wait("1 item copied")
+    check(names(f"{B}/New folder") == ["three.txt"] and "three.txt" in names(A), "Copy to: another folder, by browsing")
 
 
 def share():
@@ -1024,7 +1245,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -1032,6 +1253,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "search", "preview", "pinch", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "search", "preview", "pinch", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

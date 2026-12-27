@@ -39,3 +39,8 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Compress, Extract | Make a zip, open one out | Archive, unpack, unzip | Compresser, Extraire |
 | Disk usage | What takes the room, folder by folder | Analyzer, cleaner | Utilisation du stockage |
 | Pin to Home * | Put a folder in Pinned | Add to favorites | Épingler à l'accueil |
+| Unpin from Home * | Take a folder off Pinned; the folder stays | Remove, delete | Retirer de l'accueil |
+| Copy to…, Move to… * | Send the selection straight to a folder, without the paste bar | Send to, transfer | Copier vers…, Déplacer vers… |
+| Last used * | The folders things were last sent to | Recent folders, history | Dernières destinations |
+| Extract here, Extract to… | Take a zip's items out next to it, or in a folder to choose | Unzip here | Extraire ici, Extraire vers… |
+| Password | What a locked zip asks for | Key, passphrase, code | Mot de passe |

@@ -397,7 +397,8 @@ Depends: S-007, S-011
 Acceptance:
 - [unit] Names in UTF-8 and older encodings read right; a zip over 4 GB works.
 - [live] A zip with a password asks for it; a wrong one says so.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: A tap on a zip opens it like a folder, a zip inside a zip too. A file in it opens from a copy only Kamiro sees, gone after a day; so such a picture has no Trash and no Properties. macOS's own notes (`__MACOSX`) aren't shown. The password is asked once for each zip, and never kept past the app.
 
 ### S-032 Extract an archive
 As the user, I extract a zip next to it, or to a folder I choose.
@@ -406,7 +407,8 @@ Depends: S-012
 Acceptance:
 - [unit] Entries that point outside the folder ("../") are refused, and the total size is checked against the room left before starting.
 - [unit] Several items at the top of the zip go into a folder named after it; a single one doesn't get an extra folder.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: From the zip's page or the selection's menu, next to the zip or anywhere with "Extract to…". A damaged file is named and the others still come out; a zip with items that would land outside its folder isn't extracted as a whole.
 
 ### S-033 Compress items
 As the user, I compress the selection to a zip, with a password if I want one.
@@ -415,7 +417,8 @@ Depends: S-012
 Acceptance:
 - [unit] One file gives "report.zip", not "report.pdf.zip"; a folder keeps its whole name.
 - [live] Kamiro on the Mac opens the zip, French names included.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: Locked with AES-256. 7-Zip opens those; the Mac's `ditto` doesn't ("Unknown compression type"), and Finder wasn't tried. File names in a locked zip stay readable. A zip without a password was opened on the Mac with `ditto` and `unzip`, French names included; Kamiro for Mac extracts with the same `ditto`, so it opens those and not the locked ones.
 
 ### S-034 Pin folders to Home
 As the user, I pin the folders I use, in my order.
@@ -424,7 +427,8 @@ Depends: S-006
 Acceptance:
 - [live] Pin to Home from a folder's menu; drag to reorder, and Unpin. A pinned folder that's gone is dimmed: "Not there anymore".
 - [unit] Renaming or moving a pinned folder in Kamiro keeps its pin.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: "Pin to Home" is in the folder's menu and in the selection's. "Edit" beside Pinned turns it into a list to drag by the handle; TalkBack gets Move up and Move down, not tried with it.
 
 ### S-035 Rename several items at once
 As the user, I rename a selection by rules and see every new name before anything changes.
@@ -433,7 +437,8 @@ Depends: S-014, S-018
 Acceptance:
 - [unit] The same rules and test cases as Kamiro for Mac (new name, find and replace, case, date, number), extensions left alone, taken names marked.
 - [unit] One Undo puts every name back.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: A page of its own, with the Mac's rules. Android keeps no creation date, so the date is the one the file was changed.
 
 ### S-036 Copy to and Move to
 As the user, I send the selection straight to a pinned or recent folder.
@@ -442,7 +447,8 @@ Depends: S-011, S-034
 Acceptance:
 - [unit] The sheet lists pins, then the last five destinations, then Other….
 - [live] New folder is there in the sheet too.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: In the selection's menu. A tap on a folder sends at once, its arrow looks inside first.
 
 ## M6 System and polish (1.0.0)
 

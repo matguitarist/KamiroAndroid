@@ -57,11 +57,14 @@ private const val HOME = "home"
 private const val SETTINGS = "settings"
 private const val LOG = "log"
 private const val TRASH = "trash"
+private const val RENAME = "rename"
 
 private fun folderRoute(path: String, show: String? = null) =
     "folder?path=${Uri.encode(path)}" + if (show == null) "" else "&show=${Uri.encode(show)}"
 
 private fun readRoute(path: String) = "read?file=${Uri.encode(path)}"
+
+private fun zipRoute(path: String, inside: String = "") = "zip?file=${Uri.encode(path)}&inside=${Uri.encode(inside)}"
 
 private fun searchRoute(query: SearchQuery) = "search?" + query.saved().entries.joinToString("&") { (key, value) -> "$key=${Uri.encode(value)}" }
 
@@ -97,6 +100,14 @@ private fun Screens(snapshot: Snapshot?) {
     val still = rememberReduceMotion()
     val work = (LocalContext.current.applicationContext as KamiroApp).work
     val here by nav.currentBackStackEntryAsState()
+    val pages = remember(nav) {
+        Pages(
+            folder = { path, show -> nav.navigate(folderRoute(path, show)) },
+            read = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
+            zip = { path, inside -> nav.navigate(zipRoute(path, inside)) },
+            rename = { nav.navigate(RENAME) { launchSingleTop = true } },
+        )
+    }
     CompositionLocalProvider(LocalBars provides remember { BottomBars() }) {
     Box {
     NavHost(
@@ -116,8 +127,8 @@ private fun Screens(snapshot: Snapshot?) {
             Page {
                 HomeScreen(
                     work,
-                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
-                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
+                    pages,
+                    page = snapshot?.page,
                     onSearch = { nav.navigate(searchRoute(it)) { launchSingleTop = true } },
                     onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
@@ -136,9 +147,8 @@ private fun Screens(snapshot: Snapshot?) {
                     show = entry.arguments?.getString("show"),
                     page = snapshot?.page,
                     onBack = { nav.popBackStack() },
-                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
+                    pages = pages,
                     onSearch = { nav.navigate(searchRoute(it)) },
-                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
                 )
             }
         }
@@ -147,21 +157,22 @@ private fun Screens(snapshot: Snapshot?) {
             arguments = SearchQuery().saved().keys.map { navArgument(it) { type = NavType.StringType; defaultValue = "" } },
         ) {
             Page {
-                SearchScreen(
-                    onBack = { nav.popBackStack() },
-                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
-                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
-                )
+                SearchScreen(onBack = { nav.popBackStack() }, pages)
             }
         }
         composable("read?file={file}", arguments = listOf(navArgument("file") { type = NavType.StringType })) { entry ->
             Page {
-                ReadScreen(
-                    work, checkNotNull(entry.arguments?.getString("file")), onBack = { nav.popBackStack() },
-                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
-                )
+                ReadScreen(work, checkNotNull(entry.arguments?.getString("file")), onBack = { nav.popBackStack() }, pages)
             }
         }
+        composable(
+            "zip?file={file}&inside={inside}",
+            arguments = listOf(
+                navArgument("file") { type = NavType.StringType },
+                navArgument("inside") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { Page { ZipScreen(pages, snapshot?.page, onBack = { nav.popBackStack() }) } }
+        composable(RENAME) { Page { RenameScreen(onClose = { nav.popBackStack() }) } }
         composable(TRASH) { Page { TrashScreen(work, onBack = { nav.popBackStack() }) } }
         composable(SETTINGS) {
             Page { SettingsScreen(onBack = { nav.popBackStack() }, onOpenLog = { nav.navigate(LOG) { launchSingleTop = true } }) }
@@ -190,7 +201,7 @@ private fun Screens(snapshot: Snapshot?) {
         val wanted = snapshot.takeIf { !there } ?: return@LaunchedEffect
         there = true
         when (wanted.page) {
-            "home" -> Unit
+            "home", "home-edit" -> Unit
             "trash" -> nav.navigate(TRASH)
             "settings" -> nav.navigate(SETTINGS)
             "log" -> nav.navigate(LOG)
@@ -202,6 +213,7 @@ private fun Screens(snapshot: Snapshot?) {
             "preview-pdf" -> nav.navigate(readRoute("${wanted.path}/Book.pdf"))
             "preview-text" -> nav.navigate(readRoute("${wanted.path}/Notes.md"))
             "preview-long" -> nav.navigate(readRoute("${wanted.path}/Long.log"))
+            "zip-browse", "zip-extract" -> nav.navigate(zipRoute("${wanted.path}/Trip.zip"))
             "recent" -> nav.navigate(searchRoute(SearchQuery(since = Since.Month)))
             else -> nav.navigate(folderRoute(wanted.path ?: Storage.home))
         }

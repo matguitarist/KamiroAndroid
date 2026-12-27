@@ -2,4 +2,6 @@
 <paths>
     <!-- The phone's shared storage. SD cards and USB drives come with S-039. -->
     <external-path name="storage" path="." />
+    <!-- Copies of what's opened in a zip. -->
+    <cache-path name="zip" path="zip/" />
 </paths>

@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,23 +55,21 @@ fun SelectionTopBar(chosen: List<FileItem>, sizes: Map<String, Long>, onClear: (
     )
 }
 
-/** What can be done with the chosen items. */
+/** A line of a menu. */
+class MenuChoice(@param:StringRes val text: Int, val tag: String, val act: () -> Unit)
+
+/** What can be done with the chosen items: the four most useful, then [choices] in a menu. */
 @Composable
 fun SelectionBar(
     chosen: List<FileItem>,
+    choices: List<MenuChoice>,
     modifier: Modifier,
     onCut: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onTrash: () -> Unit,
-    onOpenWith: () -> Unit,
-    onRename: () -> Unit,
-    onCopyPath: () -> Unit,
-    onProperties: () -> Unit,
-    onShowInFolder: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
-    val one = chosen.singleOrNull()
     val shareable = Selection.canShare(chosen)
     FloatingBar(modifier) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
@@ -88,14 +87,9 @@ fun SelectionBar(
             Box(Modifier.weight(1f)) {
                 BarButton(Icons.Outlined.MoreVert, stringResource(R.string.more), "selection-more", Modifier.fillMaxWidth()) { more = true }
                 DropdownMenu(more, { more = false }, Modifier.tagged()) {
-                    @Composable
-                    fun Choice(text: Int, tag: String, act: () -> Unit) =
-                        DropdownMenuItem({ Text(stringResource(text)) }, { more = false; act() }, Modifier.testTag(tag))
-                    if (one != null && onShowInFolder != null) Choice(R.string.show_in_folder, "show-in-folder", onShowInFolder)
-                    if (one != null) Choice(R.string.rename, "rename", onRename)
-                    if (one != null && !one.isFolder) Choice(R.string.open_with, "open-with", onOpenWith)
-                    Choice(R.string.copy_path, "copy-path", onCopyPath)
-                    Choice(R.string.properties, "properties-of", onProperties)
+                    choices.forEach { choice ->
+                        DropdownMenuItem({ Text(stringResource(choice.text)) }, { more = false; choice.act() }, Modifier.testTag(choice.tag))
+                    }
                 }
             }
         }

@@ -71,8 +71,8 @@ private sealed interface Reading {
 /** A PDF or a text, on a page of its own. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, onOpenFolder: (path: String, show: String?) -> Unit) {
-    val actions = rememberItemActions(work, null, onOpenFolder) { }
+fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, pages: Pages) {
+    val actions = rememberItemActions(work, null, pages)
     var menu by remember { mutableStateOf(false) }
     val item by produceState<FileItem?>(null, path) { value = withContext(Dispatchers.IO) { FolderReader.item(Paths.get(path)) } }
     val reading by produceState<Reading>(Reading.Waiting, path) { value = read(path) }
@@ -91,7 +91,8 @@ fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, onOpenFolder: (
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with))
                     }
                     IconButton({ actions.share(listOf(file)) }, Modifier.testTag("read-share")) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
-                    Box {
+                    // Nothing to do with a copy of what's in a zip, but read it and send it on.
+                    if (!work.isLook(path)) Box {
                         IconButton({ menu = true }, Modifier.testTag("read-more")) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, { menu = false }, Modifier.tagged()) {
                             DropdownMenuItem(
@@ -125,7 +126,7 @@ fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, onOpenFolder: (
             }
         }
     }
-    ItemDialogs(actions) { }
+    ItemDialogs(work, actions) { }
 }
 
 private suspend fun read(path: String): Reading = withContext(Dispatchers.IO) {

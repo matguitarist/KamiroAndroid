@@ -119,7 +119,7 @@
     <string name="said_undone">Annulé</string>
     <string name="problem_title">Des éléments n’ont pas été modifiés</string>
     <string name="problem_room_title">Espace insuffisant</string>
-    <string name="problem_room">Il manque %1$s. Rien n’a été copié.</string>
+    <string name="problem_room">Il manque %1$s. Rien n’a été modifié.</string>
     <string name="problem_line">%1$s : %2$s</string>
     <string name="why_gone">il n’existe plus</string>
     <string name="why_taken">le nom est déjà utilisé</string>
@@ -222,6 +222,71 @@
     <string name="sha256">SHA-256</string>
     <string name="work_out">Calculer</string>
     <string name="hold_to_copy">Maintenez une valeur pour la copier.</string>
+    <string name="copy_to">Copier vers…</string>
+    <string name="move_to">Déplacer vers…</string>
+    <string name="extract_to">Extraire vers…</string>
+    <string name="extract_title">Extraire vers</string>
+    <string name="copy_here">Copier ici</string>
+    <string name="move_here">Déplacer ici</string>
+    <string name="extract_here">Extraire ici</string>
+    <string name="other_folder">Autre…</string>
+    <string name="last_destinations">Dernières destinations</string>
+    <string name="open_named">Ouvrir %1$s</string>
+    <string name="no_folders">Aucun dossier ici</string>
+    <string name="compress">Compresser…</string>
+    <string name="compress_do">Compresser</string>
+    <string name="archive_word">Archive</string>
+    <string name="password">Mot de passe</string>
+    <string name="password_optional">Mot de passe (facultatif)</string>
+    <string name="password_show">Afficher le mot de passe</string>
+    <string name="password_hide">Masquer le mot de passe</string>
+    <string name="password_hint">Gardez-le en lieu sûr : sans lui, personne ne peut ouvrir ce que contient le zip. Les noms des fichiers restent visibles.</string>
+    <string name="locked_title">« %1$s » a un mot de passe</string>
+    <string name="password_wrong">Ce n’est pas le bon mot de passe.</string>
+    <string name="open">Ouvrir</string>
+    <string name="zip_empty">Ce zip est vide</string>
+    <string name="zip_damaged">Ce zip est illisible. Il est peut-être endommagé ou incomplet.</string>
+    <string name="zip_outside">Certains éléments iraient en dehors du dossier de ce zip. Ils ne sont pas affichés, et il ne peut pas être extrait en entier.</string>
+    <string name="pin_to_home">Épingler à l’accueil</string>
+    <string name="unpin">Retirer de l’accueil</string>
+    <string name="said_pinned">Épinglé à l’accueil</string>
+    <string name="said_unpinned">Retiré de l’accueil</string>
+    <string name="edit">Modifier</string>
+    <string name="done">Terminé</string>
+    <string name="pin_gone">N’existe plus</string>
+    <string name="unpin_named">Retirer %1$s</string>
+    <string name="move_named">Déplacer %1$s</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="pins_none">Pour épingler un dossier ici, choisissez « Épingler à l’accueil » dans son menu.</string>
+    <string name="rename_name">Nouveau nom</string>
+    <string name="rename_keep">Garder les noms actuels</string>
+    <string name="rename_find">Rechercher</string>
+    <string name="rename_replace">Remplacer par</string>
+    <string name="rename_before">Avant le nom</string>
+    <string name="rename_after">Après le nom</string>
+    <string name="rename_case">Casse</string>
+    <string name="case_same">Ne pas changer</string>
+    <string name="case_lower">minuscules</string>
+    <string name="case_upper">MAJUSCULES</string>
+    <string name="case_title">Initiales En Majuscules</string>
+    <string name="case_kebab">kebab-case</string>
+    <string name="case_snake">snake_case</string>
+    <string name="date_none">Sans date</string>
+    <string name="rename_number">Numéro</string>
+    <string name="number_none">Sans numéro</string>
+    <string name="number_start">Commencer à</string>
+    <string name="rename_none">Aucun nom ne change pour l’instant. Les extensions restent les mêmes.</string>
+    <string name="rename_stays">Reste le même</string>
+    <string name="undo_extracted">Annuler l’extraction</string>
+    <string name="undo_compressed">Annuler la compression</string>
+    <string name="extracting">Extraction…</string>
+    <string name="why_damaged">il est endommagé</string>
+    <string name="why_password">le mot de passe ne convient pas</string>
+    <string name="why_outside">certains de ses éléments iraient en dehors du dossier</string>
+    <string name="why_link">les liens ne peuvent pas être extraits ici</string>
+    <string name="problem_extract">Des éléments n’ont pas été extraits</string>
+    <string name="problem_zip">Le zip n’a pas été créé</string>
     <plurals name="items">
         <item quantity="one">%,d élément</item>
         <item quantity="many">%,d éléments</item>
@@ -346,5 +411,55 @@
         <item quantity="one">%,d dossier</item>
         <item quantity="many">%,d dossiers</item>
         <item quantity="other">%,d dossiers</item>
+    </plurals>
+    <plurals name="copy_to_title">
+        <item quantity="one">Copier %,d élément vers</item>
+        <item quantity="many">Copier %,d éléments vers</item>
+        <item quantity="other">Copier %,d éléments vers</item>
+    </plurals>
+    <plurals name="move_to_title">
+        <item quantity="one">Déplacer %,d élément vers</item>
+        <item quantity="many">Déplacer %,d éléments vers</item>
+        <item quantity="other">Déplacer %,d éléments vers</item>
+    </plurals>
+    <plurals name="rename_title">
+        <item quantity="one">Renommer %,d élément</item>
+        <item quantity="many">Renommer %,d éléments</item>
+        <item quantity="other">Renommer %,d éléments</item>
+    </plurals>
+    <plurals name="rename_count">
+        <item quantity="one">%,d nom va changer</item>
+        <item quantity="many">%,d noms vont changer</item>
+        <item quantity="other">%,d noms vont changer</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%,d nom ne peut pas être utilisé</item>
+        <item quantity="many">%,d noms ne peuvent pas être utilisés</item>
+        <item quantity="other">%,d noms ne peuvent pas être utilisés</item>
+    </plurals>
+    <plurals name="renaming">
+        <item quantity="one">Changement de %,d nom…</item>
+        <item quantity="many">Changement de %,d noms…</item>
+        <item quantity="other">Changement de %,d noms…</item>
+    </plurals>
+    <plurals name="said_renamed_items">
+        <item quantity="one">%,d nom modifié</item>
+        <item quantity="many">%,d noms modifiés</item>
+        <item quantity="other">%,d noms modifiés</item>
+    </plurals>
+    <plurals name="compressing">
+        <item quantity="one">Compression de %,d élément…</item>
+        <item quantity="many">Compression de %,d éléments…</item>
+        <item quantity="other">Compression de %,d éléments…</item>
+    </plurals>
+    <plurals name="said_extracted">
+        <item quantity="one">%,d élément extrait</item>
+        <item quantity="many">%,d éléments extraits</item>
+        <item quantity="other">%,d éléments extraits</item>
+    </plurals>
+    <plurals name="said_compressed">
+        <item quantity="one">%,d élément compressé</item>
+        <item quantity="many">%,d éléments compressés</item>
+        <item quantity="other">%,d éléments compressés</item>
     </plurals>
 </resources>

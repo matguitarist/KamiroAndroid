@@ -42,6 +42,7 @@ fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean) {
     val waiting by work.waiting.collectAsStateWithLifecycle()
     val running by work.running.collectAsStateWithLifecycle()
     val question by work.question.collectAsStateWithLifecycle()
+    val locked by work.locked.collectAsStateWithLifecycle()
     val problem by work.problem.collectAsStateWithLifecycle()
     val interrupted by work.interrupted.collectAsStateWithLifecycle()
     var listing by rememberSaveable { mutableStateOf(false) }
@@ -63,6 +64,7 @@ fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean) {
 
     if (listing) WaitingSheet(waiting, work::stopWaiting) { listing = false }
     question?.let { ConflictSheet(it) }
+    locked?.let { PasswordDialog(it) }
     problem?.let { ProblemDialog(it, work::closeProblem) }
     interrupted?.let { InterruptedDialog(it, work::closeInterrupted) }
     AskForNotifications(running != null && question == null)

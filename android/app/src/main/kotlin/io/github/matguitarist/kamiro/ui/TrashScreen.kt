@@ -35,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +68,7 @@ fun TrashScreen(work: FileWork, onBack: () -> Unit) {
     LaunchedEffect(Unit) { work.refreshTrash() }
     BackHandler(chosen.isNotEmpty()) { ids = emptySet() }
     if (chosen.isNotEmpty()) {
-        DisposableEffect(bars) {
-            bars.taken = true
-            onDispose { bars.taken = false }
-        }
+        bars.Take()
     }
 
     Scaffold(

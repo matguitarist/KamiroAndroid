@@ -10,7 +10,7 @@ A file explorer for the owner's Pixel: Kamiro for Mac's words and habits, the lo
 - Code: `android/app/src/main/kotlin/io/github/matguitarist/kamiro/`
   - `model/`: rules with no Android in them (order, kinds, paths), all unit tested
   - `data/`: reading folders, Android's file index, watching for changes, storage, settings
-  - `files/`: copying, moving, the trash, names and Undo. No Android in it; every way it can fail has a unit test
+  - `files/`: copying, moving, the trash, zips (`ZipBook` reads, `Unpack`, `Pack`), names and Undo. No Android in it; every way it can fail has a unit test
   - `work/`: `FileWork` runs those for the whole app; `TransferService` keeps a long copy going off screen
   - `system/`: handing files to other apps
   - `ui/`: screens; `MediaPreview.kt` is the full-screen preview over a list, `ReadScreen.kt` the page for PDFs and texts; `KamiroRoot.kt` has the navigation and its motion
@@ -25,12 +25,13 @@ cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:te
 - `tools/seed-tree.sh` makes the sample folder `Kamiro-seed` on the Pixel 7 Pro (3 to 4 minutes; `remove` takes it away).
 - `tools/seed-media.sh` adds `Media` (one file of each kind) and `5k` (5,000 photos, 2.5 GB: delete it after use) to `Kamiro-seed`, for previews and thumbnails.
 - `tools/snap-android.sh [pages]` takes screenshots (NIGHT, LANG_TAG, SCALE). One run at a time: two at once undo each other's settings.
-- `tools/test-android.py [part…]` uses the test copy with real taps: look, moves, trash, many, share, search, preview, pinch, big (5 GB), browse. All of it takes about 30 minutes: run the parts that changed, one run at a time (two at once break each other). `tour` with SHOTS, LANG_TAG and NIGHT takes pictures of the moving screens. `tools/bench-android.sh` times the ways to read a folder.
+- `tools/test-android.py [part…]` uses the test copy with real taps: look, moves, trash, many, share, zips, pins, rename, sending, search, preview, pinch, big (5 GB), browse. All of it takes about 40 minutes: run the parts that changed, one run at a time (two at once break each other). `tour` with SHOTS, LANG_TAG and NIGHT takes pictures of the moving screens. `tools/make_zips.py folder` makes the zips it uses (old names, locked, damaged, a trap). `tools/bench-android.sh` times the ways to read a folder.
 
 ## Rules
 - Tests and checks never move, rename or delete a real file: a temporary folder on the JVM, `Kamiro-seed` on the phone.
 - Nothing writes over an item: Replace and undone copies go to the trash. A copy has a hidden name (`.Kamiro-copy-…`) until it's whole, and an original is deleted only after that. Only the trash page deletes, and it asks.
 - A picture is never read bigger than the screen needs (`data/Pictures.kt`); any file can be broken, and its page says so.
+- zip4j (approved 2026-12-27) is the only dependency that isn't AndroidX, Kotlin or AndroidLib. Nothing in a zip lands outside the folder asked for, and what it says about sizes isn't believed.
 - What's shown in a folder comes from the storage. Android's index only fills the wait on big folders. A search starts from the index, then lists every folder (`data/PhoneFiles.kt`).
 - Every string in `values/` and `values-fr/` (vous, French spacing); `StringsTest` checks both.
 - No network before S-045, no ads, no analytics.

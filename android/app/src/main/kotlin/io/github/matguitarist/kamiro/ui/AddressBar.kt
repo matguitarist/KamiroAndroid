@@ -63,8 +63,9 @@ fun AddressBar(
     if (typing) PathField(path, { onTyping(false) }, onGo) else CrumbRow(crumbs, onOpen, onCopy) { onTyping(true) }
 }
 
+/** Without [onType], holding a crumb does nothing. */
 @Composable
-private fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -> Unit, onType: () -> Unit) {
+fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -> Unit = {}, onType: (() -> Unit)? = null) {
     val scroll = rememberScrollState()
     var menu by remember { mutableStateOf(false) }
     LaunchedEffect(crumbs, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
@@ -86,8 +87,8 @@ private fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -
                     Modifier
                         .clip(MaterialTheme.shapes.small)
                         .combinedClickable(
-                            onLongClickLabel = stringResource(R.string.more),
-                            onLongClick = { menu = true },
+                            onLongClickLabel = if (onType == null) null else stringResource(R.string.more),
+                            onLongClick = if (onType == null) null else ({ menu = true }),
                             onClick = { onOpen(crumb.path) },
                         )
                         .semantics(mergeDescendants = true) { if (!here) contentDescription = goTo }
@@ -104,14 +105,18 @@ private fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -
                 }
             }
         }
-        PathMenu(menu, { menu = false }, onCopy, onType)
+        if (onType != null) PathMenu(menu, { menu = false }, onCopy, onType)
     }
 }
 
 @Composable
-fun PathMenu(open: Boolean, onClose: () -> Unit, onCopy: () -> Unit, onType: () -> Unit, undo: Pair<String, () -> Unit>? = null, onProperties: (() -> Unit)? = null) {
+fun PathMenu(
+    open: Boolean, onClose: () -> Unit, onCopy: () -> Unit, onType: () -> Unit,
+    undo: Pair<String, () -> Unit>? = null, pin: Pair<Int, () -> Unit>? = null, onProperties: (() -> Unit)? = null,
+) {
     DropdownMenu(open, onClose, Modifier.tagged()) {
         if (undo != null) DropdownMenuItem({ Text(undo.first) }, { onClose(); undo.second() }, Modifier.testTag("undo"))
+        if (pin != null) DropdownMenuItem({ Text(stringResource(pin.first)) }, { onClose(); pin.second() }, Modifier.testTag("pin-folder"))
         DropdownMenuItem({ Text(stringResource(R.string.copy_path)) }, { onClose(); onCopy() })
         DropdownMenuItem({ Text(stringResource(R.string.go_to_path)) }, { onClose(); onType() }, Modifier.testTag("type-path"))
         if (onProperties != null) DropdownMenuItem({ Text(stringResource(R.string.properties)) }, { onClose(); onProperties() }, Modifier.testTag("folder-properties"))

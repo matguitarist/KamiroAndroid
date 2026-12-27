@@ -20,14 +20,20 @@ import io.github.matguitarist.kamiro.files.Load
 import io.github.matguitarist.kamiro.files.NameCheck
 import io.github.matguitarist.kamiro.files.NameProblem
 import io.github.matguitarist.kamiro.files.Naming
+import io.github.matguitarist.kamiro.files.Pack
 import io.github.matguitarist.kamiro.files.Progress
 import io.github.matguitarist.kamiro.files.Reason
+import io.github.matguitarist.kamiro.files.RenameBatch
+import io.github.matguitarist.kamiro.files.RenameLine
 import io.github.matguitarist.kamiro.files.Stopped
 import io.github.matguitarist.kamiro.files.Transfer
 import io.github.matguitarist.kamiro.files.Trash
 import io.github.matguitarist.kamiro.files.Trashed
 import io.github.matguitarist.kamiro.files.Undo
+import io.github.matguitarist.kamiro.files.Unpack
 import io.github.matguitarist.kamiro.files.Way
+import io.github.matguitarist.kamiro.files.ZipBook
+import io.github.matguitarist.kamiro.files.ZipItem
 import io.github.matguitarist.kamiro.files.reasonOf
 import io.github.matguitarist.kamiro.model.FileItem
 import java.io.File
@@ -35,6 +41,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -50,17 +58,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
-enum class Deed { Moved, Copied, Pasted, Renamed, Made, Trashed, PutBack, Deleted, Undone }
+enum class Deed { Moved, Copied, Pasted, Renamed, Made, Trashed, PutBack, Deleted, Undone, Extracted, Compressed, Pinned, Unpinned }
 
 /** Something that was done, to say it and to undo it. */
 class Done(val deed: Deed, val count: Int, val changes: List<Change> = emptyList())
 
 /** What couldn't be done, item by item, or the bytes missing to begin. */
-class Problem(val failures: List<Failure>, val missing: Long = 0)
+class Problem(val failures: List<Failure>, val missing: Long = 0, val deed: Deed? = null)
 
 class Running(val deed: Deed, val progress: Progress, val since: Long)
 
@@ -74,6 +83,14 @@ class Question(
     }
 }
 
+/** A zip that needs a password to go on. [wrong]: the last one wasn't it. */
+class Locked(val name: String, val wrong: Boolean, private val reply: CompletableDeferred<String?>) {
+    /** Null gives up. */
+    fun answer(password: String?) {
+        reply.complete(password)
+    }
+}
+
 /** An item in the trash, with what a row shows. */
 class TrashRow(val trashed: Trashed, val item: FileItem) {
     val id: String get() = item.path
@@ -83,15 +100,25 @@ class TrashRow(val trashed: Trashed, val item: FileItem) {
  * Everything that changes files. It belongs to the app, not to a screen: it goes on whatever is shown. Transfers go one
  * at a time; what's quick (a name, a new folder, the trash, Undo) doesn't wait for them.
  */
-class FileWork(private val app: Context, private val onMoved: (from: String, to: String) -> Unit) {
+class FileWork(
+    private val app: Context,
+    /** An item went from one path to another. */
+    private val onMoved: (from: String, to: String) -> Unit,
+    /** Something was sent to a folder. */
+    private val onSent: (folder: String) -> Unit,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val turn = Mutex()
+    /** One password at a time. */
+    private val asking = Mutex()
     private val disk = Disk()
     private val home = Paths.get(Storage.home)
     private var trash = Trash(home.resolve(trashName()), home, disk)
     private val journal = Journal(File(app.filesDir, "transfer"))
     private val store = app.getSharedPreferences("work", Context.MODE_PRIVATE)
     private val stopping = AtomicBoolean()
+    /** Copies of what was opened in zips. */
+    private val looks = File(app.cacheDir, "zip")
     private val done = ArrayDeque<Done>()
     /** When the work at hand began, on the phone's clock. */
     private var since = 0L
@@ -102,6 +129,7 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
     val question: StateFlow<Question?> field = MutableStateFlow<Question?>(null)
     /** The last thing done, to say it once. */
     val news: StateFlow<Done?> field = MutableStateFlow<Done?>(null)
+    val locked: StateFlow<Locked?> field = MutableStateFlow<Locked?>(null)
     val problem: StateFlow<Problem?> field = MutableStateFlow<Problem?>(null)
     /** What Undo would undo. */
     val undoable: StateFlow<Done?> field = MutableStateFlow<Done?>(null)
@@ -119,6 +147,8 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
                 journal.clean(cut, disk)
                 if (cut.left.isNotEmpty()) interrupted.value = cut
             }
+            // What was looked at in zips.
+            looks.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY }?.forEach { it.deleteRecursively() }
             val gone = trash.purge()
             if (gone > 0) AppLog.i("Work", "$gone items left the trash after ${Trash.DAYS} days")
         }
@@ -166,14 +196,22 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
     fun paste(folder: String) {
         val loads = waiting.value
         if (loads.isEmpty() || running.value != null) return
-        val deed = if (loads.all { it.way == Way.Move }) Deed.Moved else if (loads.all { it.way == Way.Copy }) Deed.Copied else Deed.Pasted
         setWaiting(emptyList())
+        // When nothing was touched, the items wait again.
+        transfer(loads, folder) { setWaiting(loads + waiting.value) }
+    }
+
+    /** Straight to [folder], past the paste bar. */
+    fun send(items: List<FileItem>, way: Way, folder: String) = transfer(items.map { Load(it.path, way) }, folder) { }
+
+    private fun transfer(loads: List<Load>, folder: String, onUntouched: () -> Unit) {
+        val deed = if (loads.all { it.way == Way.Move }) Deed.Moved else if (loads.all { it.way == Way.Copy }) Deed.Copied else Deed.Pasted
+        onSent(folder)
         job(turn) {
             val outcome = running(deed, loads.size) { progress ->
                 Transfer(disk, trash, app.getString(R.string.copy_word), journal, stopping::get, ::ask, progress).run(loads, Paths.get(folder))
             }
-            // Nothing was touched: the items wait again.
-            if (outcome.missing > 0) setWaiting(loads + waiting.value)
+            if (outcome.missing > 0) onUntouched()
             finish(Done(deed, outcome.placed.size, outcome.changes), outcome.failures, outcome.missing)
             outcome.placed.lastOrNull()?.let { reveal.value = it.toString() }
         }
@@ -216,7 +254,134 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
         question.value?.answer(Choice.Stop)
     }
 
-    // One item
+    // Zips
+
+    private val books = LinkedHashMap<String, ZipBook>()
+
+    /** What's in the zip at [path]. The last ones stay open: going from one of their folders to another reads nothing. */
+    @Synchronized
+    fun book(path: String): ZipBook {
+        val key = bookKey(path)
+        books[key]?.let { return it }
+        val start = SystemClock.elapsedRealtime()
+        return ZipBook(Paths.get(path)).also {
+            AppLog.d("Zip", "read ${it.items.size} items in ${SystemClock.elapsedRealtime() - start} ms")
+            if (books.size >= OPEN_BOOKS) books.remove(books.keys.first())
+            books[key] = it
+        }
+    }
+
+    private fun bookKey(path: String) = File(path).let { "$path ${it.lastModified()} ${it.length()}" }
+
+    /** Asks for the password until it's the right one. False when the person gives up. */
+    private suspend fun unlock(book: ZipBook): Boolean {
+        if (!book.isLocked) return true
+        asking.withLock {
+            var wrong = false
+            try {
+                while (book.password == null) {
+                    val reply = CompletableDeferred<String?>()
+                    locked.value = Locked(book.file.fileName.toString(), wrong, reply)
+                    val typed = reply.await() ?: return false
+                    if (book.opensWith(typed)) book.password = typed
+                    wrong = true
+                }
+                return true
+            } finally {
+                locked.value = null
+            }
+        }
+    }
+
+    /** Takes [only] out of a zip, or all of each zip when it's empty: in [into], or beside each zip when that's null. */
+    fun extract(zips: List<String>, into: String?, only: List<String> = emptyList()) {
+        if (into != null) onSent(into)
+        job {
+            val failures = mutableListOf<Failure>()
+            val ready = zips.mapNotNull { path ->
+                try {
+                    book(path).takeIf { unlock(it) }
+                } catch (error: IOException) {
+                    failures += Failure(path.substringAfterLast('/'), reasonOf(error))
+                    null
+                }
+            }
+            turn.withLock {
+                val changes = mutableListOf<Change>()
+                var missing = 0L
+                for (book in ready) {
+                    val outcome = running(Deed.Extracted, 1) { progress ->
+                        Unpack(disk, journal, stopping::get, progress).run(book, only, into?.let { Paths.get(it) } ?: book.file.parent, book.password)
+                    }
+                    changes += outcome.changes
+                    failures += outcome.failures
+                    missing = maxOf(missing, outcome.missing)
+                    outcome.placed.firstOrNull()?.let { reveal.value = it.toString() }
+                    if (outcome.stopped) break
+                }
+                finish(Done(Deed.Extracted, changes.size, changes), failures, missing)
+            }
+        }
+    }
+
+    /** Files of a zip, copied where only Kamiro goes, to look at them or hand them to another app. Null when it can't be, which is said. */
+    suspend fun lookAt(path: String, items: List<ZipItem>): List<FileItem>? = withContext(Dispatchers.IO) {
+        try {
+            val book = book(path)
+            if (!unlock(book)) return@withContext null
+            val folder = File(looks, MessageDigest.getInstance("SHA-1").digest(bookKey(path).toByteArray()).joinToString("") { "%02x".format(it) })
+            val new = items.filter { File(folder, it.path).length() != it.size || !File(folder, it.path).exists() }
+            val missing = book.weigh(new) - app.cacheDir.usableSpace
+            if (missing > 0) {
+                tell(emptyList(), missing, Deed.Extracted)
+                return@withContext null
+            }
+            for (item in new) {
+                val to = File(folder, item.path)
+                to.parentFile?.mkdirs()
+                val part = File(to.path + ".part")
+                part.outputStream().use { output ->
+                    book.read(item, book.password) { bytes, count ->
+                        ensureActive()
+                        output.write(bytes, 0, count)
+                    }
+                }
+                part.setLastModified(item.modified)
+                part.renameTo(to)
+            }
+            items.mapNotNull { FolderReader.item(File(folder, it.path).toPath()) }
+        } catch (error: IOException) {
+            tell(listOf(Failure(items.singleOrNull()?.name ?: path.substringAfterLast('/'), reasonOf(error))), deed = Deed.Extracted)
+            null
+        }
+    }
+
+    /** Whether it's a copy of something in a zip: changing it changes nothing. */
+    fun isLook(path: String): Boolean = path.startsWith("$looks/")
+
+    fun compress(items: List<FileItem>, folder: String, name: String, password: String) = job(turn) {
+        val outcome = running(Deed.Compressed, items.size) { progress ->
+            Pack(disk, journal, stopping::get, progress).run(items.map { Paths.get(it.path) }, Paths.get(folder), name.trim(), password.ifEmpty { null })
+        }
+        finish(Done(Deed.Compressed, items.size, outcome.changes), outcome.failures, outcome.missing)
+        outcome.placed.firstOrNull()?.let { reveal.value = it.toString() }
+    }
+
+    // Names
+
+    /** What the page that renames several items is about, and who hears that it's done. */
+    var toRename: List<FileItem> = emptyList()
+    var onRenaming: () -> Unit = {}
+
+    fun renameAll(lines: List<RenameLine>) = job {
+        val count = lines.count { it.isChanged }
+        val (changes, failures) = shown(Deed.Renamed, count) { progress -> RenameBatch.rename(lines, disk) { progress(Progress(count, it)) } }
+        finish(Done(Deed.Renamed, (count - failures.size).coerceAtLeast(1), changes), failures)
+        lines.firstOrNull { it.isChanged }?.let { reveal.value = Paths.get(it.item.path).resolveSibling(it.new).toString() }
+    }
+
+    /** What isn't about files, to say it the same way. */
+    fun say(deed: Deed) { news.value = Done(deed, 1) }
 
     suspend fun checkName(name: String, folder: String, current: String?): NameProblem? = withContext(Dispatchers.IO) {
         NameCheck.problem(name, Paths.get(folder), current?.let { Paths.get(it) }, disk)
@@ -328,9 +493,8 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
         if (what == null) return
         job {
             if (!forget(what)) return@job
-            val failures = shown(Deed.Undone, 1) { Undo(disk, trash).run(what.changes) }
+            val failures = shown(Deed.Undone, 1) { Undo(disk, trash).run(what.changes) { if (it is Change.Moved) onMoved(it.to.toString(), it.from.toString()) } }
             scan(what.changes.flatMap(::paths))
-            what.changes.asReversed().forEach { if (it is Change.Moved && !disk.exists(it.to)) onMoved(it.to.toString(), it.from.toString()) }
             if (failures.size < what.changes.size) news.value = Done(Deed.Undone, what.count)
             tell(failures)
         }
@@ -363,13 +527,13 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
             news.value = what
             scan(what.changes.flatMap(::paths))
         }
-        tell(failures, missing)
+        tell(failures, missing, what.deed)
     }
 
-    private fun tell(failures: List<Failure>, missing: Long = 0) {
+    private fun tell(failures: List<Failure>, missing: Long = 0, deed: Deed? = null) {
         if (failures.isEmpty() && missing == 0L) return
         AppLog.w("Work", "Not done: ${failures.groupingBy { it.reason }.eachCount()}, missing $missing bytes")
-        problem.value = Problem(failures, missing)
+        problem.value = Problem(failures, missing, deed)
     }
 
     private fun paths(change: Change): List<String> = when (change) {
@@ -403,5 +567,7 @@ class FileWork(private val app: Context, private val onMoved: (from: String, to:
 
     private companion object {
         const val WAITING = "waiting"
+        const val OPEN_BOOKS = 3
+        const val DAY = 24 * 60 * 60 * 1000L
     }
 }

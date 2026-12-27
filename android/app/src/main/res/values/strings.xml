@@ -120,7 +120,7 @@
     <string name="said_undone">Undone</string>
     <string name="problem_title">Some items weren’t changed</string>
     <string name="problem_room_title">Not enough room</string>
-    <string name="problem_room">%1$s more is needed. Nothing was copied.</string>
+    <string name="problem_room">%1$s more is needed. Nothing was changed.</string>
     <string name="problem_line">%1$s: %2$s</string>
     <string name="why_gone">it isn’t there anymore</string>
     <string name="why_taken">the name is already used</string>
@@ -223,6 +223,71 @@
     <string name="sha256">SHA-256</string>
     <string name="work_out">Work out</string>
     <string name="hold_to_copy">Hold a value to copy it.</string>
+    <string name="copy_to">Copy to…</string>
+    <string name="move_to">Move to…</string>
+    <string name="extract_to">Extract to…</string>
+    <string name="extract_title">Extract to</string>
+    <string name="copy_here">Copy here</string>
+    <string name="move_here">Move here</string>
+    <string name="extract_here">Extract here</string>
+    <string name="other_folder">Other…</string>
+    <string name="last_destinations">Last used</string>
+    <string name="open_named">Open %1$s</string>
+    <string name="no_folders">No folder here</string>
+    <string name="compress">Compress…</string>
+    <string name="compress_do">Compress</string>
+    <string name="archive_word">Archive</string>
+    <string name="password">Password</string>
+    <string name="password_optional">Password (optional)</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="password_hint">Keep it somewhere safe: without it, nobody can open what’s in the zip. File names stay visible.</string>
+    <string name="locked_title">“%1$s” has a password</string>
+    <string name="password_wrong">That isn’t the password.</string>
+    <string name="open">Open</string>
+    <string name="zip_empty">This zip is empty</string>
+    <string name="zip_damaged">This zip can’t be read. It may be damaged, or part of it may be missing.</string>
+    <string name="zip_outside">Some items would go outside this zip’s folder. They aren’t shown, and it can’t be extracted as a whole.</string>
+    <string name="pin_to_home">Pin to Home</string>
+    <string name="unpin">Unpin from Home</string>
+    <string name="said_pinned">Pinned to Home</string>
+    <string name="said_unpinned">Unpinned from Home</string>
+    <string name="edit">Edit</string>
+    <string name="done">Done</string>
+    <string name="pin_gone">Not there anymore</string>
+    <string name="unpin_named">Unpin %1$s</string>
+    <string name="move_named">Move %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="pins_none">To pin a folder here, choose “Pin to Home” in its menu.</string>
+    <string name="rename_name">New name</string>
+    <string name="rename_keep">Keep the current names</string>
+    <string name="rename_find">Find</string>
+    <string name="rename_replace">Replace with</string>
+    <string name="rename_before">Before the name</string>
+    <string name="rename_after">After the name</string>
+    <string name="rename_case">Case</string>
+    <string name="case_same">Keep as is</string>
+    <string name="case_lower">lowercase</string>
+    <string name="case_upper">UPPERCASE</string>
+    <string name="case_title">Title Case</string>
+    <string name="case_kebab">kebab-case</string>
+    <string name="case_snake">snake_case</string>
+    <string name="date_none">No date</string>
+    <string name="rename_number">Number</string>
+    <string name="number_none">No number</string>
+    <string name="number_start">Start at</string>
+    <string name="rename_none">No name changes yet. Extensions stay as they are.</string>
+    <string name="rename_stays">Stays the same</string>
+    <string name="undo_extracted">Undo extract</string>
+    <string name="undo_compressed">Undo compress</string>
+    <string name="extracting">Extracting…</string>
+    <string name="why_damaged">it’s damaged</string>
+    <string name="why_password">the password doesn’t fit</string>
+    <string name="why_outside">some of its items would go outside the folder</string>
+    <string name="why_link">links can’t be extracted here</string>
+    <string name="problem_extract">Some items weren’t extracted</string>
+    <string name="problem_zip">The zip wasn’t made</string>
     <plurals name="items">
         <item quantity="one">%,d item</item>
         <item quantity="other">%,d items</item>
@@ -322,5 +387,45 @@
     <plurals name="folders">
         <item quantity="one">%,d folder</item>
         <item quantity="other">%,d folders</item>
+    </plurals>
+    <plurals name="copy_to_title">
+        <item quantity="one">Copy %,d item to</item>
+        <item quantity="other">Copy %,d items to</item>
+    </plurals>
+    <plurals name="move_to_title">
+        <item quantity="one">Move %,d item to</item>
+        <item quantity="other">Move %,d items to</item>
+    </plurals>
+    <plurals name="rename_title">
+        <item quantity="one">Rename %,d item</item>
+        <item quantity="other">Rename %,d items</item>
+    </plurals>
+    <plurals name="rename_count">
+        <item quantity="one">%,d name will change</item>
+        <item quantity="other">%,d names will change</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%,d name can’t be used</item>
+        <item quantity="other">%,d names can’t be used</item>
+    </plurals>
+    <plurals name="renaming">
+        <item quantity="one">Renaming %,d item…</item>
+        <item quantity="other">Renaming %,d items…</item>
+    </plurals>
+    <plurals name="said_renamed_items">
+        <item quantity="one">%,d item renamed</item>
+        <item quantity="other">%,d items renamed</item>
+    </plurals>
+    <plurals name="compressing">
+        <item quantity="one">Compressing %,d item…</item>
+        <item quantity="other">Compressing %,d items…</item>
+    </plurals>
+    <plurals name="said_extracted">
+        <item quantity="one">%,d item extracted</item>
+        <item quantity="other">%,d items extracted</item>
+    </plurals>
+    <plurals name="said_compressed">
+        <item quantity="one">%,d item compressed</item>
+        <item quantity="other">%,d items compressed</item>
     </plurals>
 </resources>

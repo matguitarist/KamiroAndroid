@@ -4,13 +4,17 @@ import android.app.UiModeManager
 import android.content.Context
 import androidx.core.content.edit
 import io.github.matguitarist.kamiro.model.Accent
+import io.github.matguitarist.kamiro.model.Destinations
 import io.github.matguitarist.kamiro.model.FolderView
 import io.github.matguitarist.kamiro.model.FolderViews
 import io.github.matguitarist.kamiro.model.Look
 import io.github.matguitarist.kamiro.model.SortBy
 import io.github.matguitarist.kamiro.model.ThemeChoice
+import io.github.matguitarist.kamiro.model.followed
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONException
 
 /** What the person chose, kept in the app's preferences. */
 class Settings(context: Context) {
@@ -75,7 +79,42 @@ class Settings(context: Context) {
         )
     }
 
+    /** The folders on Home, by their paths. Until someone changes them, those a phone comes with. */
+    private val pinned = MutableStateFlow(paths(PINS) ?: Storage.pins().map { it.path })
+    val pins: StateFlow<List<String>> = pinned
+
+    /** The folders things were last sent to, the latest first. */
+    private val sent = MutableStateFlow(paths(DESTINATIONS).orEmpty())
+    val destinations: StateFlow<List<String>> = sent
+
+    fun changePins(change: (List<String>) -> List<String>) = changePaths(pinned, PINS, change)
+
+    fun sentTo(folder: String) = changePaths(sent, DESTINATIONS) { Destinations.adding(it, folder) }
+
+    /** An item Kamiro moved or renamed: a folder keeps its view, its pin and its place among the last ones. */
+    fun moved(from: String, to: String) {
+        changeViews { it.moved(from, to) }
+        changePins { followed(it, from, to) }
+        changePaths(sent, DESTINATIONS) { followed(it, from, to) }
+    }
+
+    @Synchronized
+    private fun changePaths(state: MutableStateFlow<List<String>>, key: String, change: (List<String>) -> List<String>) {
+        val new = change(state.value)
+        if (new == state.value) return
+        state.value = new
+        store.edit { putString(key, JSONArray(new).toString()) }
+    }
+
+    private fun paths(key: String): List<String>? = try {
+        store.getString(key, null)?.let(::JSONArray)?.let { saved -> (0 until saved.length()).map(saved::getString) }
+    } catch (_: JSONException) {
+        null
+    }
+
     private companion object {
+        const val PINS = "pins"
+        const val DESTINATIONS = "destinations"
         const val THEME = "theme"
         const val ACCENT = "accent"
         const val DEFAULT_VIEW = "default_view"

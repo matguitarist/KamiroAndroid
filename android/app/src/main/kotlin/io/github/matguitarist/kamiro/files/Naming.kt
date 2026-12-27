@@ -48,11 +48,9 @@ object NameCheck {
     /** What's wrong with [typed] as a name in [folder], or null. [current] is the item being renamed. */
     fun problem(typed: String, folder: Path, current: Path? = null, disk: Disk = Disk()): NameProblem? {
         val name = typed.trim()
+        val wrong = wrong(name)
         return when {
-            name.isEmpty() -> NameProblem.Empty
-            '/' in name || name.any { it.code == 0 } -> NameProblem.Slash
-            name == "." || name == ".." -> NameProblem.Dots
-            name.toByteArray().size > Naming.LONGEST -> NameProblem.TooLong
+            wrong != null -> wrong
             name == current?.fileName?.toString() -> null
             else -> {
                 val target = folder.resolve(name)
@@ -61,6 +59,15 @@ object NameCheck {
                 if (disk.exists(target) && !itself) NameProblem.Taken else null
             }
         }
+    }
+
+    /** What's wrong with [name] wherever it goes, or null. */
+    fun wrong(name: String): NameProblem? = when {
+        name.isEmpty() -> NameProblem.Empty
+        '/' in name || name.any { it.code == 0 } -> NameProblem.Slash
+        name == "." || name == ".." -> NameProblem.Dots
+        name.toByteArray().size > Naming.LONGEST -> NameProblem.TooLong
+        else -> null
     }
 
     /** The old and new extensions when a new name changes a file's kind, which asks first. */

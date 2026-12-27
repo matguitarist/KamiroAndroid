@@ -47,3 +47,9 @@ Symptom: the arrow slid the page away, the gesture shrank it to 70%.
 Cause: Navigation has two more settings for the gesture, `predictivePopEnterTransition` and `predictivePopExitTransition`, and its own motion when they aren't set.
 Fix: both get the same motion in `KamiroRoot.kt`: the page shrinks to 90% over the one before.
 Rule: a fade through, as Google's page draws it for whole screens, leaves an empty screen when the finger stops halfway. Keep the page behind in view and fade only at the end.
+
+## 2026-12-27 A message covered the page's own bar
+Symptom: back from a zip inside a zip, "1 item extracted" sat on top of Extract here and Extract to….
+Cause: each page with a bar set one shared yes or no. Two pages overlap while one slides away: the one that left said "no bar" after the new one had said "bar".
+Fix: `BottomBars.Take()` counts the pages with a bar.
+Rule: during a page change both pages exist. What they share is counted or keyed, never one flag.

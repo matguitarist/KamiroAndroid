@@ -20,7 +20,7 @@ import java.io.IOException
 /** Room on a storage, in bytes, as Android's own Storage page counts it. */
 data class Room(val free: Long, val total: Long)
 
-/** A folder Home offers. The person picks their own from S-034. */
+/** A folder that's on Home from the start. */
 enum class DefaultPin(@param:StringRes val label: Int, private val folder: String) {
     Downloads(R.string.pin_downloads, Environment.DIRECTORY_DOWNLOADS),
     Pictures(R.string.pin_pictures, Environment.DIRECTORY_PICTURES),

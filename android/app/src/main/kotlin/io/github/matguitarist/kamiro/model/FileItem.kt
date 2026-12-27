@@ -14,6 +14,8 @@ data class FileItem(
     val latest: Long get() = maxOf(modified, added)
     val isHidden: Boolean get() = name.startsWith(".")
     val extension: String = if (isFolder) "" else extensionOf(name)
+    /** Kamiro opens it like a folder. */
+    val isZip: Boolean get() = extension == "zip"
     val kind: Kind = if (isFolder) Kind.Folder else Kind.of(extension)
 
     /** The name as it's compared: worked out once, since sorting asks for it thousands of times, and only then. */

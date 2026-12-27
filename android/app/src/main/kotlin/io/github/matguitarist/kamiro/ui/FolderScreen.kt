@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.files.Way
@@ -77,9 +78,8 @@ fun FolderScreen(
     show: String?,
     page: String?,
     onBack: () -> Unit,
-    onOpenFolder: (path: String, show: String?) -> Unit,
+    pages: Pages,
     onSearch: (SearchQuery) -> Unit,
-    onRead: (path: String) -> Unit,
     model: FolderViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -93,6 +93,7 @@ fun FolderScreen(
     var pathMenu by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var making by remember { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     val work = model.work
@@ -104,7 +105,9 @@ fun FolderScreen(
     val chosen = remember(selection, items) { selection.items(items) }
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
     val bars = LocalBars.current
-    val actions = rememberItemActions(work, model.path, onOpenFolder, onRead)
+    val actions = rememberItemActions(work, model.path, pages)
+    val settings = (context.applicationContext as KamiroApp).settings
+    val pins by settings.pins.collectAsStateWithLifecycle()
     val filter = model.filter
     fun leave() { model.selection = Selection() }
     BackHandler(filter != null) { model.filter = null }
@@ -116,7 +119,17 @@ fun FolderScreen(
             "preview-video" -> actions.previewing = "${model.path}/Clip wide.mp4"
         }
     }
-    if (page == "properties") LaunchedEffect(items.isEmpty()) { actions.properties = items.filter { it.name == "Photo wide.jpg" } }
+    LaunchedEffect(items.isEmpty()) {
+        if (items.isNotEmpty()) when (page) {
+            "properties" -> actions.properties = items.filter { it.name == "Photo wide.jpg" }
+            "copy-to" -> actions.send(items.take(3), Way.Copy)
+            "zip-compress" -> actions.compress(items.take(1))
+            "rename-items" -> if (!renaming) {
+                renaming = true
+                actions.rename(items) { }
+            }
+        }
+    }
 
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
@@ -164,6 +177,7 @@ fun FolderScreen(
                             PathMenu(
                                 pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true },
                                 undoable?.let { done -> stringResource(done.deed.undoLabel) to { work.undo(done) } },
+                                pin = (if (model.path in pins) R.string.unpin else R.string.pin_to_home) to { togglePin(settings, work, model.path) },
                                 onProperties = { scope.launch { model.itself()?.let { actions.properties = listOf(it) } } },
                             )
                         }
@@ -176,13 +190,13 @@ fun FolderScreen(
                     path = model.path,
                     typing = typing,
                     onTyping = { typing = it },
-                    onOpen = { if (it != model.path) onOpenFolder(it, null) },
+                    onOpen = { if (it != model.path) pages.folder(it, null) },
                     onCopy = { OpenFile.copyText(context, model.path) },
                     onGo = { text ->
                         when (val target = model.follow(text)) {
                             is PathTarget.Folder -> {
                                 typing = false
-                                if (target.path != model.path || target.show != null) onOpenFolder(target.path, target.show)
+                                if (target.path != model.path || target.show != null) pages.folder(target.path, target.show)
                                 true
                             }
                             PathTarget.Nowhere -> false
@@ -248,7 +262,7 @@ fun FolderScreen(
             onForget = model::showLikeOthers.takeIf { alone && views.without(model.path).of(model.path) != view },
         ) { sorting = false }
     }
-    ItemDialogs(actions, ::leave)
+    ItemDialogs(work, actions, ::leave)
 }
 
 /** Nothing for half a second, then a spinner: most folders answer sooner. */

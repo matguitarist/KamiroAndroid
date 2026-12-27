@@ -53,6 +53,7 @@ import io.github.matguitarist.kamiro.files.Interrupted
 import io.github.matguitarist.kamiro.files.Load
 import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.work.Deed
 import io.github.matguitarist.kamiro.work.Problem
 import io.github.matguitarist.kamiro.work.Question
 import java.io.File
@@ -92,7 +93,7 @@ fun WaitingSheet(waiting: List<Load>, onRemove: (Load) -> Unit, onClose: () -> U
 }
 
 @Composable
-private fun SheetTitle(text: String) {
+fun SheetTitle(text: String) {
     Text(text, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 }
 
@@ -158,7 +159,12 @@ fun ProblemDialog(problem: Problem, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         modifier = Modifier.tagged(),
-        title = { Text(stringResource(if (room) R.string.problem_room_title else R.string.problem_title)) },
+        title = { Text(stringResource(when {
+            room -> R.string.problem_room_title
+            problem.deed == Deed.Extracted -> R.string.problem_extract
+            problem.deed == Deed.Compressed -> R.string.problem_zip
+            else -> R.string.problem_title
+        })) },
         text = {
             if (room) Text(stringResource(R.string.problem_room, sizeText(problem.missing)))
             else Lines(problem.failures.map { failure ->

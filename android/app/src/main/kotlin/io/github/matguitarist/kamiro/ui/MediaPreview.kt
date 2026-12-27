@@ -48,7 +48,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -182,14 +181,16 @@ fun MediaPreview(work: FileWork, actions: ItemActions, items: List<FileItem>) {
         return
     }
     hadSome = true
-    Pages(actions, media, opened, onTrash = { item ->
+    // What was opened in a zip is only a copy.
+    val isCopy = work.isLook(opened)
+    Media(actions, media, opened, isCopy, onTrash = { item ->
         going = going + item.path
         work.toTrash(listOf(item))
     })
 }
 
 @Composable
-private fun Pages(actions: ItemActions, media: List<FileItem>, opened: String, onTrash: (FileItem) -> Unit) {
+private fun Media(actions: ItemActions, media: List<FileItem>, opened: String, isCopy: Boolean, onTrash: (FileItem) -> Unit) {
     val scope = rememberCoroutineScope()
     val still = rememberReduceMotion()
     val state = remember { PreviewState(Flight()) }
@@ -238,10 +239,7 @@ private fun Pages(actions: ItemActions, media: List<FileItem>, opened: String, o
     }
 
     val bars = LocalBars.current
-    DisposableEffect(bars) {
-        bars.taken = true
-        onDispose { bars.taken = false }
-    }
+    bars.Take()
     SystemBars(dark = !closing, shown = state.bars || closing)
     HideSoon(state)
 
@@ -261,12 +259,12 @@ private fun Pages(actions: ItemActions, media: List<FileItem>, opened: String, o
             if (Preview.of(item) == Preview.Video) VideoPage(item, state, current, starts = item.path == actions.tapped, ::close) { actions.open(item, choose = true) }
             else PicturePage(item, state, current, ::close) { actions.open(item, choose = true) }
         }
-        Bars(state, item = here, at = pages.currentPage, of = media.size, onClose = ::close, actions, onTrash)
+        Bars(state, item = here, at = pages.currentPage, of = media.size, onClose = ::close, actions, isCopy, onTrash)
     }
 }
 
 @Composable
-private fun BoxScope.Bars(state: PreviewState, item: FileItem, at: Int, of: Int, onClose: () -> Unit, actions: ItemActions, onTrash: (FileItem) -> Unit) {
+private fun BoxScope.Bars(state: PreviewState, item: FileItem, at: Int, of: Int, onClose: () -> Unit, actions: ItemActions, isCopy: Boolean, onTrash: (FileItem) -> Unit) {
     val shown = state.bars && state.flight.isAtRest
     AnimatedVisibility(shown, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
         Row(
@@ -284,7 +282,7 @@ private fun BoxScope.Bars(state: PreviewState, item: FileItem, at: Int, of: Int,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 )
                 Text(
-                    listOf(stringResource(R.string.position, at + 1, of), whenText(item.modified), sizeText(item.size)).joinToString(" · "),
+                    listOfNotNull(if (of > 1) stringResource(R.string.position, at + 1, of) else null, whenText(item.modified), sizeText(item.size)).joinToString(" · "),
                     color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -303,6 +301,7 @@ private fun BoxScope.Bars(state: PreviewState, item: FileItem, at: Int, of: Int,
                 BarButton(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with_short), "preview-open", each, color = Color.White) {
                     actions.open(item, choose = true)
                 }
+                if (isCopy) return@Row
                 BarButton(Icons.Outlined.Info, stringResource(R.string.properties), "preview-properties", each, color = Color.White) {
                     actions.properties = listOf(item)
                 }

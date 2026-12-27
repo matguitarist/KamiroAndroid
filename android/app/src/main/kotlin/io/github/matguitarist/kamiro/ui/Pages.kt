@@ -1,0 +1,16 @@
+package io.github.matguitarist.kamiro.ui
+
+import androidx.compose.runtime.Stable
+
+/** The pages the items of a list lead to. */
+@Stable
+class Pages(
+    /** A folder, with an item to bring into view. */
+    val folder: (path: String, show: String?) -> Unit,
+    /** A PDF or a text. */
+    val read: (path: String) -> Unit,
+    /** A zip, or one of the folders in it. */
+    val zip: (path: String, inside: String) -> Unit,
+    /** New names for several items: see FileWork.toRename. */
+    val rename: () -> Unit,
+)

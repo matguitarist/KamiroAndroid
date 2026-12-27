@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,12 +26,10 @@ import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Smartphone
@@ -49,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,8 +73,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
-import io.github.matguitarist.kamiro.data.DefaultPin
 import io.github.matguitarist.kamiro.data.Room
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.FileItem
@@ -83,40 +83,42 @@ import io.github.matguitarist.kamiro.model.KindGroup
 import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Since
 import io.github.matguitarist.kamiro.work.FileWork
-
-private val DefaultPin.icon: ImageVector
-    get() = when (this) {
-        DefaultPin.Downloads -> Icons.Outlined.Download
-        DefaultPin.Pictures -> Icons.Outlined.Image
-        DefaultPin.Documents -> Icons.Outlined.Description
-        DefaultPin.Music -> Icons.Outlined.MusicNote
-    }
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     work: FileWork,
-    onOpenFolder: (path: String, show: String?) -> Unit,
-    onRead: (path: String) -> Unit,
+    pages: Pages,
+    page: String?,
     onSearch: (SearchQuery) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
     model: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    var pins by remember { mutableStateOf(Storage.pins()) }
+    val settings = (context.applicationContext as KamiroApp).settings
+    val pins by settings.pins.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf(page == "home-edit") }
+    var gone by remember { mutableStateOf(emptySet<String>()) }
     var room by remember { mutableStateOf(Storage.room(context)) }
     val trashed by work.trashed.collectAsStateWithLifecycle()
     val recent by model.recent.collectAsStateWithLifecycle()
-    val actions = rememberItemActions(work, null, onOpenFolder, onRead)
+    val actions = rememberItemActions(work, null, pages)
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
     LifecycleResumeEffect(Unit) {
-        pins = Storage.pins()
         room = Storage.room(context)
         work.refreshTrash()
         onPauseOrDispose { }
     }
+    LaunchedEffect(pins, owner) {
+        // Again each time Home comes back: a folder can go, and come back.
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { gone = withContext(Dispatchers.IO) { pins.filterNotTo(HashSet()) { File(it).isDirectory } } }
+    }
+    BackHandler(editing) { editing = false }
     WithPreview(work, actions, recent) { behind ->
     Scaffold(
         behind,
@@ -150,26 +152,16 @@ fun HomeScreen(
                     three.forEach { KindTile(it, Modifier.weight(1f)) { onSearch(SearchQuery(groups = setOf(it))) } }
                 }
             }
-            if (pins.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.pinned))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pins.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { PinTile(it, Modifier.weight(1f)) { onOpenFolder(it.path, null) } }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
+            PinnedSection(pins, gone, editing, { editing = it }, settings::changePins) { pages.folder(it, null) }
             SectionTitle(stringResource(R.string.locations))
-            StorageTile(room) { onOpenFolder(Storage.home, null) }
+            StorageTile(room) { pages.folder(Storage.home, null) }
             Spacer(Modifier.size(8.dp))
             TrashTile(trashed.size, onOpenTrash)
             Spacer(Modifier.size(LocalBars.current.room))
         }
     }
     }
-    ItemDialogs(actions) { }
+    ItemDialogs(work, actions) { }
 }
 
 /** Looks like the field it opens. */
@@ -241,7 +233,7 @@ private fun KindTile(group: KindGroup, modifier: Modifier, onClick: () -> Unit) 
 
 /** One line that gets a little smaller rather than cut in two: "Téléchargements" in large type. */
 @Composable
-private fun FittingText(text: String, style: TextStyle) = Text(
+fun FittingText(text: String, style: TextStyle) = Text(
     text, style = style, maxLines = 1,
     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
 )
@@ -254,17 +246,6 @@ fun SectionTitle(text: String) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
     )
-}
-
-@Composable
-private fun PinTile(pin: DefaultPin, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick, modifier.testTag("pin-${pin.name}"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(pin.icon, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            FittingText(stringResource(pin.label), MaterialTheme.typography.titleSmall)
-        }
-    }
 }
 
 @Composable

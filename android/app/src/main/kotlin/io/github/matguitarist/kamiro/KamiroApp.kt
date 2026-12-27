@@ -21,7 +21,6 @@ class KamiroApp : Application() {
         AppLog.init(this, logcatTag = if (BuildConfig.DEBUG) "Kamiro" else null)
         settings = Settings(this)
         thumbnails = Thumbnails(this)
-        // A folder that Kamiro moves or renames keeps its view.
-        work = FileWork(this) { from, to -> settings.changeViews { it.moved(from, to) } }
+        work = FileWork(this, onMoved = settings::moved, onSent = settings::sentTo)
     }
 }

@@ -28,6 +28,9 @@ awk 'BEGIN { for (n = 1; n <= 60000; n++) printf "2026-12-26 10:00:00 line %d of
 [[ -f $root/android/app/build/outputs/apk/debug/app-debug.apk ]] && cp $root/android/app/build/outputs/apk/debug/app-debug.apk Kamiro.apk
 adb shell "rm -rf $seed/Media $seed/5k; mkdir -p $seed/Media $seed/5k; touch $seed/Media/.nomedia $seed/5k/.nomedia"
 for file in *(.); do adb push "$file" $seed/Media/ >/dev/null; done
+python3 ${0:A:h}/make_zips.py zips
+adb shell "mkdir -p $seed/Projects/Zips"
+adb push zips/. $seed/Projects/Zips/ >/dev/null
 adb push many /data/local/tmp/kamiro-many >/dev/null
 adb shell "cd $seed/5k; c=1; while [ \$c -le 100 ]; do i=1; while [ \$i -le 50 ]; do cp /data/local/tmp/kamiro-many/\$i.jpg \"Photo \$c-\$i.jpg\"; i=\$((i+1)); done; c=\$((c+1)); done; rm -rf /data/local/tmp/kamiro-many"
 adb shell "ls $seed/Media; ls $seed/5k | wc -l; du -sh $seed/5k"

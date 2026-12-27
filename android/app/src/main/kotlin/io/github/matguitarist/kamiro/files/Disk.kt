@@ -1,6 +1,7 @@
 package io.github.matguitarist.kamiro.files
 
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.AccessDeniedException
 import java.nio.file.DirectoryIteratorException
@@ -27,7 +28,7 @@ class Stopped : IOException("Stopped")
 class ChangedMeanwhile(path: Path) : IOException("Changed while it was copied: $path")
 
 /** Why something couldn't be done with an item, for a message in the person's words. */
-enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Other }
+enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Damaged, Password, Outside, Link, Other }
 
 data class Failure(val name: String, val reason: Reason)
 
@@ -36,6 +37,10 @@ fun reasonOf(error: Throwable): Reason = when (error) {
     is FileAlreadyExistsException -> Reason.Taken
     is AccessDeniedException -> Reason.Refused
     is ChangedMeanwhile -> Reason.Changed
+    is ZipDamaged -> Reason.Damaged
+    is ZipPassword -> Reason.Password
+    is ZipOutside -> Reason.Outside
+    is LinkInZip -> Reason.Link
     is DirectoryIteratorException -> reasonOf(error.cause ?: IOException())
     else -> {
         val text = error.message.orEmpty()
@@ -76,6 +81,9 @@ open class Disk {
     } catch (_: IOException) {
         false
     }
+
+    /** A new file to write in. Refuses when something is already there. */
+    open fun output(path: Path): OutputStream = Files.newOutputStream(path, CREATE_NEW, WRITE)
 
     open fun free(folder: Path): Long = folder.toFile().usableSpace
 

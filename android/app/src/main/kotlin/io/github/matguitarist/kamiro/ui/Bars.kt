@@ -22,9 +22,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +58,17 @@ import kotlinx.coroutines.delay
 /** What the bars at the bottom of the app share with the screens. */
 class BottomBars {
     /** A screen shows a bar of its own, so the paste bar waits. */
-    var taken by mutableStateOf(false)
+    val taken: Boolean get() = takers > 0
+    /** Counted: a page that leaves goes after the next one has come. */
+    private var takers by mutableIntStateOf(0)
+
+    /** While it's shown, a page has a bar of its own at the bottom. */
+    @Composable
+    fun Take() = DisposableEffect(this) {
+        takers++
+        onDispose { takers-- }
+    }
+
     /** The room the app's bars take: lists scroll past it. */
     var room by mutableStateOf(0.dp)
 }

@@ -20,12 +20,13 @@ scale=$(adb shell settings get system font_scale | tr -d '\r')
 trap 'adb shell settings put system font_scale $scale; rm -f $shots/raw.png' EXIT
 [[ -n ${SCALE:-} ]] && adb shell settings put system font_scale $SCALE
 mkdir -p $shots
-for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties}}; do
+for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties,home-edit,copy-to,rename-items,zip-browse,zip-extract,zip-compress}}; do
   case $page in
     browse-empty) dir=$seed/Empty ;;
     browse-closed) dir=/storage/emulated/0/Android/data ;;
     browse-10k) dir=$seed/10k ;;
-    icons|preview-*|properties) dir=$seed/Media ;;
+    icons|preview-*|properties|copy-to|rename-items|zip-compress) dir=$seed/Media ;;
+    zip-browse|zip-extract) dir=$seed/Projects/Zips ;;
     browse-deep) dir=$seed/Projects/Été/Brouillons ;;
     *) dir=$seed ;;
   esac

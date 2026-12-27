@@ -54,11 +54,14 @@ class Spots {
 
 val LocalSpots = staticCompositionLocalOf { Spots() }
 
+/** For items that aren't files, as in a zip: there's nothing to make a thumbnail from. */
+val LocalIconsOnly = staticCompositionLocalOf { false }
+
 /** A small picture of what's in the file, or its icon until it's read and for files that have none. */
 @Composable
 fun Thumbnail(item: FileItem, modifier: Modifier, big: Boolean = false, iconPart: Float = 0.4f) {
     // Most files have none: their rows cost less.
-    if (!Thumbnails.canHave(item)) return ItemIcon(item, modifier, iconPart)
+    if (!Thumbnails.canHave(item) || LocalIconsOnly.current) return ItemIcon(item, modifier, iconPart)
     val thumbnails = (LocalContext.current.applicationContext as KamiroApp).thumbnails
     val picture by produceState(thumbnails.known(item, big), item.path, item.modified, item.size, big) {
         value = thumbnails.of(item, big) ?: value

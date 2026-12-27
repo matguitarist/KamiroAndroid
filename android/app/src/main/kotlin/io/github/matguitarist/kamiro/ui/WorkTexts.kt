@@ -14,6 +14,7 @@ import io.github.matguitarist.kamiro.work.Running
 
 /** "Copying 3 items…" */
 fun runningTitle(resources: Resources, running: Running): String {
+    if (running.deed == Deed.Extracted) return resources.getString(R.string.extracting)
     val text = when (running.deed) {
         Deed.Moved -> R.plurals.moving
         Deed.Copied -> R.plurals.copying
@@ -21,7 +22,9 @@ fun runningTitle(resources: Resources, running: Running): String {
         Deed.PutBack -> R.plurals.putting_back
         Deed.Deleted -> R.plurals.deleting
         Deed.Undone -> R.plurals.undoing
-        Deed.Pasted, Deed.Renamed, Deed.Made -> R.plurals.pasting
+        Deed.Renamed -> R.plurals.renaming
+        Deed.Compressed -> R.plurals.compressing
+        Deed.Pasted, Deed.Made, Deed.Extracted, Deed.Pinned, Deed.Unpinned -> R.plurals.pasting
     }
     val count = running.progress.items
     return resources.getQuantityString(text, count, count)
@@ -42,9 +45,13 @@ fun runningDetail(context: Context, running: Running, elapsed: Long): String {
 /** "3 items moved" */
 fun saidText(resources: Resources, done: Done): String {
     val text = when (done.deed) {
-        Deed.Renamed -> return resources.getString(R.string.said_renamed)
+        Deed.Renamed -> if (done.count == 1) return resources.getString(R.string.said_renamed) else R.plurals.said_renamed_items
         Deed.Made -> return resources.getString(R.string.said_made)
         Deed.Undone -> return resources.getString(R.string.said_undone)
+        Deed.Pinned -> return resources.getString(R.string.said_pinned)
+        Deed.Unpinned -> return resources.getString(R.string.said_unpinned)
+        Deed.Extracted -> R.plurals.said_extracted
+        Deed.Compressed -> R.plurals.said_compressed
         Deed.Moved -> R.plurals.said_moved
         Deed.Copied -> R.plurals.said_copied
         Deed.Pasted -> R.plurals.said_pasted
@@ -65,7 +72,9 @@ val Deed.undoLabel: Int
         Deed.Renamed -> R.string.undo_renamed
         Deed.Made -> R.string.undo_made
         Deed.Trashed -> R.string.undo_trashed
-        Deed.PutBack, Deed.Deleted, Deed.Undone -> R.string.undo
+        Deed.Extracted -> R.string.undo_extracted
+        Deed.Compressed -> R.string.undo_compressed
+        Deed.PutBack, Deed.Deleted, Deed.Undone, Deed.Pinned, Deed.Unpinned -> R.string.undo
     }
 
 @get:StringRes
@@ -77,6 +86,10 @@ val Reason.label: Int
         Reason.Refused -> R.string.why_refused
         Reason.Full -> R.string.why_full
         Reason.Changed -> R.string.why_changed
+        Reason.Damaged -> R.string.why_damaged
+        Reason.Password -> R.string.why_password
+        Reason.Outside -> R.string.why_outside
+        Reason.Link -> R.string.why_link
         Reason.Other -> R.string.why_other
     }
 

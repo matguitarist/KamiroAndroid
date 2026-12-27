@@ -459,7 +459,8 @@ Depends: S-030, S-016
 Acceptance:
 - [unit] The parts add up to the total; what apps keep for themselves shows as one part, "Apps and system".
 - [live] A folder's page goes down a level on tap and up on Back; items can be trashed from there.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: The ring on the storage's tile opens it, and "Disk usage" in any folder's menu. The trash counts as one part, by its own name. Android has no way to say what one app takes without another permission, so apps and Android stay one part.
 
 ### S-038 Save here from other apps
 As the user, I share a file to Kamiro, or pick one from it, in any app.
@@ -468,7 +469,8 @@ Depends: S-011
 Acceptance:
 - [live] Share › Kamiro asks where, and saves with the file's real name.
 - [live] An app that asks for a file can take one from Kamiro.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: Share › Kamiro opens a sheet over the other app and stays until all is written. Tried with Chrome, which was handed one file, then two. Android 17 sends apps that ask for a file to its own picker first: Kamiro is there under "Browse files in other apps". While choosing, files of another kind are faded.
 
 ### S-039 Use an SD card or USB drive
 As the user, a drive I plug in shows under Locations, and I can eject it.
@@ -478,7 +480,8 @@ Acceptance:
 - [live] Browse and copy both ways on a USB-C drive in exFAT; pulling it out during a copy says what wasn't copied.
 - [live] Eject opens Android's own page when an app isn't allowed to do it.
 - [unit] The trash is on the drive itself; a drive that can't be written to says so.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: Tried with an SD card that Android simulates (FAT): browsing, both ways, its own trash, Undo, taken out during a move. A real USB drive hasn't been tried. Search covers the phone's storage only. Android doesn't tell apps of a drive it can't read.
 
 ### S-040 Settings
 As the user, I choose the language, hidden files, folders on top, trash days, colors and the app lock.
@@ -487,7 +490,8 @@ Depends: S-001
 Acceptance:
 - [unit] Theme: System, Light or Dark. Color: the wallpaper's (the default) or one of the Mac apps' ten accents (AppShellKit's `AccentOption.all`), with the same values. Text is readable (4.5:1) in each. Built early, 2026-12-26, at the owner's request.
 - [live] The app lock also hides Kamiro in the recent apps (AndroidLib's `AppLock`).
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: Hidden files and folders on top are the same switches as in a folder's view sheet. Trash: 7, 30 or 90 days. The lock closes again after a minute away. Turning it on and unlocking weren't tried: the test phone has no screen lock.
 
 ### S-041 Fast from the first tap
 As the user, Kamiro opens and moves without a hitch.
@@ -496,7 +500,8 @@ Depends: S-006, S-025
 Acceptance:
 - [live] Cold start to Home under 500 ms on the Pixel 10 Pro XL; a baseline profile covers Home, a folder and a preview.
 - [live] The folder transition drops no frame.
-Status: todo
+Status: in progress, the profile is in and the late frame is left
+Built: On the Pixel 7 Pro, optimized copy: 209 ms cold with the profile, 246 ms without. The profile covers all of Kamiro's own code. Not met: about one frame is late each time a folder opens (11 of 450 in twelve changes of page). Not measured on the Pixel 10 Pro XL.
 
 ### S-042 Everyone can use it
 As the user, every screen works with TalkBack, large text and a keyboard, in both languages.
@@ -506,7 +511,8 @@ Acceptance:
 - [live] Selecting, pasting and undoing work with TalkBack alone.
 - [snap] Font scale 1.3 in French cuts nothing off.
 - [live] With a keyboard: Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z, F2 and Delete.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: Keyboard: also Ctrl+A, Ctrl+F, arrows, Space to select, Enter to open; Android lists them (Search key and /). TalkBack: every control on Home, Settings, a folder, a selection and Disk usage has words, and rows can be opened and held. A session with TalkBack's own gestures needs a person's fingers: scripts go past them.
 
 ### S-043 App icon
 As the user, Kamiro has the Mac app's icon, adapted for Android.
@@ -514,7 +520,8 @@ Screens: launcher
 Depends: S-001
 Acceptance:
 - [snap] Drawn from the Mac app's `Icon/AppIcon.icon`; the adaptive and themed (one-color) versions read well at 48 dp.
-Status: todo
+Status: built 2026-12-27, waits on the owner's look
+Built: The Mac's folder, smaller to leave air in the circle, its arrow a quarter bigger. In one color the arrow is cut right through.
 
 ### S-044 Release 1.0 on my Pixel
 As the user, I have the signed Kamiro on my Pixel, and it replaces Solid Explorer.

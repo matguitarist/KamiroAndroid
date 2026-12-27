@@ -24,6 +24,7 @@ fun runningTitle(resources: Resources, running: Running): String {
         Deed.Undone -> R.plurals.undoing
         Deed.Renamed -> R.plurals.renaming
         Deed.Compressed -> R.plurals.compressing
+        Deed.Saved -> R.plurals.saving
         Deed.Pasted, Deed.Made, Deed.Extracted, Deed.Pinned, Deed.Unpinned -> R.plurals.pasting
     }
     val count = running.progress.items
@@ -52,6 +53,7 @@ fun saidText(resources: Resources, done: Done): String {
         Deed.Unpinned -> return resources.getString(R.string.said_unpinned)
         Deed.Extracted -> R.plurals.said_extracted
         Deed.Compressed -> R.plurals.said_compressed
+        Deed.Saved -> R.plurals.said_saved
         Deed.Moved -> R.plurals.said_moved
         Deed.Copied -> R.plurals.said_copied
         Deed.Pasted -> R.plurals.said_pasted
@@ -74,6 +76,7 @@ val Deed.undoLabel: Int
         Deed.Trashed -> R.string.undo_trashed
         Deed.Extracted -> R.string.undo_extracted
         Deed.Compressed -> R.string.undo_compressed
+        Deed.Saved -> R.string.undo_saved
         Deed.PutBack, Deed.Deleted, Deed.Undone, Deed.Pinned, Deed.Unpinned -> R.string.undo
     }
 
@@ -90,6 +93,9 @@ val Reason.label: Int
         Reason.Password -> R.string.why_password
         Reason.Outside -> R.string.why_outside
         Reason.Link -> R.string.why_link
+        Reason.ReadOnly -> R.string.why_read_only
+        Reason.TooBig -> R.string.why_too_big
+        Reason.Unplugged -> R.string.why_unplugged
         Reason.Other -> R.string.why_other
     }
 

@@ -133,7 +133,6 @@
     <string name="interrupted_hint">Kamiro was closed before the end. These are still where they were:</string>
     <string name="trash">Trash</string>
     <string name="trash_empty">The trash is empty</string>
-    <string name="trash_days">Items stay here for 30 days.</string>
     <string name="trash_from">%1$s · from %2$s</string>
     <string name="last_day">Last day</string>
     <string name="empty_trash">Empty trash</string>
@@ -288,6 +287,46 @@
     <string name="why_link">links can’t be extracted here</string>
     <string name="problem_extract">Some items weren’t extracted</string>
     <string name="problem_zip">The zip wasn’t made</string>
+    <string name="why_read_only">this drive is read-only</string>
+    <string name="why_too_big">the file is too big for this drive (4 GB at most)</string>
+    <string name="disk_usage">Disk usage</string>
+    <string name="usage_apps">Apps and system</string>
+    <string name="usage_apps_hint">What Android and each app keep for themselves</string>
+    <string name="usage_used">%1$s used of %2$s</string>
+    <string name="usage_total">%1$s in this folder</string>
+    <string name="usage_measuring">Measuring…</string>
+    <string name="usage_share">%1$s · %2$s</string>
+    <string name="usage_partial">Android keeps part of this folder closed to other apps, so its real size is larger.</string>
+    <string name="usage_open">See what fills it</string>
+    <string name="eject">Eject</string>
+    <string name="eject_named">Eject %1$s</string>
+    <string name="drive_closed">Android doesn’t let Kamiro read this drive.</string>
+    <string name="read_only">Read-only</string>
+    <string name="files_section">Files</string>
+    <string name="folders_on_top_hint">In folders without a view of their own</string>
+    <string name="trash_after">Empty the trash after</string>
+    <string name="privacy">Privacy</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Asks for your fingerprint, face or PIN at the start and after a minute away. Kamiro is also blank among the recent apps.</string>
+    <string name="app_lock_none">First set a screen lock in the phone’s settings.</string>
+    <string name="locked_app">Kamiro is locked</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_title">Unlock Kamiro</string>
+    <string name="lock_confirm">Confirm it’s you</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="choose_files">Choose files</string>
+    <string name="not_the_kind">That app asked for another kind of file.</string>
+    <string name="save_here">Save here</string>
+    <string name="save_one">Save “%1$s” to</string>
+    <string name="save_nothing">There’s no file in what was shared.</string>
+    <string name="undo_saved">Undo save</string>
+    <string name="problem_save">Some files weren’t saved</string>
+    <string name="saved_in">Saved in %1$s</string>
+    <string name="keys_files">Files</string>
+    <string name="key_select">Select</string>
+    <string name="key_find">Filter this folder</string>
+    <string name="why_unplugged">the drive was taken out</string>
+    <string name="drive_gone">This drive isn’t plugged in anymore.</string>
     <plurals name="items">
         <item quantity="one">%,d item</item>
         <item quantity="other">%,d items</item>
@@ -427,5 +466,29 @@
     <plurals name="said_compressed">
         <item quantity="one">%,d item compressed</item>
         <item quantity="other">%,d items compressed</item>
+    </plurals>
+    <plurals name="save_title">
+        <item quantity="one">Save %,d file to</item>
+        <item quantity="other">Save %,d files to</item>
+    </plurals>
+    <plurals name="saving">
+        <item quantity="one">Saving %,d file…</item>
+        <item quantity="other">Saving %,d files…</item>
+    </plurals>
+    <plurals name="said_saved">
+        <item quantity="one">%,d file saved</item>
+        <item quantity="other">%,d files saved</item>
+    </plurals>
+    <plurals name="choose_count">
+        <item quantity="one">Choose %,d file</item>
+        <item quantity="other">Choose %,d files</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%,d day</item>
+        <item quantity="other">%,d days</item>
+    </plurals>
+    <plurals name="trash_days">
+        <item quantity="one">Items stay here for %,d day.</item>
+        <item quantity="other">Items stay here for %,d days.</item>
     </plurals>
 </resources>

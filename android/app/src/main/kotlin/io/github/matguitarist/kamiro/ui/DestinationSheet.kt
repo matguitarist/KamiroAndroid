@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +22,8 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.SdCard
+import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,6 +75,7 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
     val settings = (LocalContext.current.applicationContext as KamiroApp).settings
     val pins by settings.pins.collectAsStateWithLifecycle()
     val last by settings.destinations.collectAsStateWithLifecycle()
+    val drives by (LocalContext.current.applicationContext as KamiroApp).drives.all.collectAsStateWithLifecycle()
     val places by produceState<Pair<List<String>, List<String>>?>(null, pins, last) {
         value = withContext(Dispatchers.IO) {
             fun fits(path: String) = path != sending.from && File(path).isDirectory
@@ -104,7 +108,11 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
             group(R.string.pinned, pinned)
             group(R.string.last_destinations, used)
             item(key = "other") {
-                Line(Icons.Outlined.FolderOpen, stringResource(R.string.other_folder), Modifier.padding(top = 8.dp).testTag("other-folder")) { trail = listOf(Storage.home) }
+                Spacer(Modifier.size(8.dp))
+                drives.filter { it.isOpen && !it.isReadOnly }.forEach { drive ->
+                    Line(if (drive.isCard) Icons.Outlined.SdCard else Icons.Outlined.Usb, drive.name, Modifier.testTag("other-drive")) { trail = listOf(drive.path) }
+                }
+                Line(Icons.Outlined.FolderOpen, stringResource(R.string.other_folder), Modifier.testTag("other-folder")) { trail = listOf(Storage.home) }
             }
         }
     }
@@ -114,7 +122,7 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
 private fun Destination(path: String, onSend: () -> Unit, onLook: () -> Unit) {
     val name = folderLabel(path)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Line(folderIcon(path), name, Modifier.weight(1f).testTag("destination"), placeOf(path, stringResource(R.string.internal_storage)).takeIf { path != Storage.home }, onSend)
+        Line(folderIcon(path), name, Modifier.weight(1f).testTag("destination"), placeText(path).takeIf { path != Storage.home }, onSend)
         IconButton(onLook, Modifier.padding(end = 12.dp).testTag("look-in")) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.open_named, name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

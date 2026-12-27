@@ -26,6 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +68,10 @@ private fun backOf(state: ItemState) = animateColorAsState(
 @Composable
 private fun Modifier.asItem(spoken: String, state: ItemState, onClick: () -> Unit, onSelect: () -> Unit): Modifier {
     val select = stringResource(R.string.select)
-    return clickable(onClick = onClick)
+    return onPreviewKeyEvent { key ->
+        // Enter opens, as a tap does; Space selects.
+        (key.key == Key.Spacebar).also { if (it && key.type == KeyEventType.KeyDown) onSelect() }
+    }.clickable(onClick = onClick)
         .semantics(mergeDescendants = true) {
             contentDescription = spoken
             if (state.selecting) selected = state.selected

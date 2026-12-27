@@ -66,7 +66,6 @@ import io.github.matguitarist.kamiro.model.Crumbs
 import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.model.ShownAs
-import io.github.matguitarist.kamiro.model.StorageRoot
 import io.github.matguitarist.kamiro.system.OpenFile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -108,6 +107,7 @@ fun FolderScreen(
     val actions = rememberItemActions(work, model.path, pages)
     val settings = (context.applicationContext as KamiroApp).settings
     val pins by settings.pins.collectAsStateWithLifecycle()
+    val picking = LocalPicking.current
     val filter = model.filter
     fun leave() { model.selection = Selection() }
     BackHandler(filter != null) { model.filter = null }
@@ -134,8 +134,18 @@ fun FolderScreen(
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
 
-    val storageName = stringResource(R.string.internal_storage)
-    val crumbs = remember(model.path, storageName) { Crumbs.of(model.path, listOf(StorageRoot(Storage.home, storageName))) }
+    val roots = rememberRoots()
+    val crumbs = remember(model.path, roots) { Crumbs.of(model.path, roots) }
+    if (picking == null) OnShortcut { shortcut ->
+        when (shortcut) {
+            Shortcut.Paste -> work.paste(model.path)
+            Shortcut.Undo -> work.undo()
+            Shortcut.SelectAll -> model.selection = selection.all(items)
+            Shortcut.Find -> model.filter = filter.orEmpty()
+            else -> return@OnShortcut false
+        }
+        true
+    }
 
     WithPreview(work, actions, items) { behind ->
     Scaffold(
@@ -161,7 +171,7 @@ fun FolderScreen(
                         IconButton({ model.filter = "" }, Modifier.testTag("filter")) {
                             Icon(Icons.Outlined.Search, stringResource(R.string.filter_hint))
                         }
-                        Box {
+                        if (picking == null) Box {
                             IconButton({ making = true }, Modifier.testTag("new")) {
                                 Icon(Icons.Outlined.Add, stringResource(R.string.new_item))
                             }
@@ -170,7 +180,7 @@ fun FolderScreen(
                         IconButton({ sorting = true }, Modifier.testTag("sort")) {
                             Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.view_options))
                         }
-                        Box {
+                        if (picking == null) Box {
                             IconButton({ pathMenu = true }, Modifier.testTag("more")) {
                                 Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
                             }
@@ -178,6 +188,7 @@ fun FolderScreen(
                                 pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true },
                                 undoable?.let { done -> stringResource(done.deed.undoLabel) to { work.undo(done) } },
                                 pin = (if (model.path in pins) R.string.unpin else R.string.pin_to_home) to { togglePin(settings, work, model.path) },
+                                onUsage = { pages.usage(model.path) },
                                 onProperties = { scope.launch { model.itself()?.let { actions.properties = listOf(it) } } },
                             )
                         }
@@ -225,21 +236,22 @@ fun FolderScreen(
             },
             modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
         ) {
+            val onDrive = model.path.startsWith("/storage/") && !model.path.startsWith(Storage.home)
             when (val now = state) {
                 FolderState.Loading -> Waiting()
-                FolderState.Closed -> Message(Icons.Outlined.Lock, stringResource(R.string.folder_closed))
-                FolderState.Gone -> Message(Icons.Outlined.FolderOff, stringResource(R.string.folder_gone))
+                FolderState.Closed -> Message(Icons.Outlined.Lock, stringResource(if (roots.any { it.path == model.path }) R.string.drive_closed else R.string.folder_closed))
+                FolderState.Gone -> Message(Icons.Outlined.FolderOff, stringResource(if (onDrive && roots.none { model.path.startsWith(it.path) }) R.string.drive_gone else R.string.folder_gone))
                 is FolderState.Shown ->
                     if (now.items.isEmpty()) {
                         if (now.isEmpty) Message(Icons.Outlined.FolderOpen, stringResource(R.string.folder_empty))
                         else Message(Icons.Outlined.SearchOff, stringResource(R.string.filter_none))
                     } else {
                         ItemList(
-                            now.items, view, model.counts, model.sizes, selection, cut, bars.room,
+                            now.items, view, model.counts, model.sizes, selection, picking?.unfit(now.items) ?: cut, bars.room,
                             show = reveal?.takeIf { it.substringBeforeLast('/') == model.path } ?: show,
                             onShown = work::revealed,
                             onOpen = { actions.open(it) },
-                            onSelect = { keyboard?.hide(); model.selection = it },
+                            onSelect = { if (picking?.several != false) { keyboard?.hide(); model.selection = it } },
                             onCount = { model.count(it, view.showHidden) },
                             onIconSize = { model.show(view.copy(iconSize = it)) },
                             follow = actions.previewing,

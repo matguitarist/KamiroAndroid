@@ -635,6 +635,249 @@ def sending():
     check(names(f"{B}/New folder") == ["three.txt"] and "three.txt" in names(A), "Copy to: another folder, by browsing")
 
 
+def usage():
+    """What takes room, down into a folder, and a file to the trash from there."""
+    A = f"{MOVES}/A"
+    fresh()
+    sh(f"head -c 3000000 /dev/urandom > '{A}/Sub/big.bin'; head -c 1000000 /dev/urandom > '{A}/small.bin'")
+    launch()
+    if not find("open-usage"):
+        sh("input swipe 540 1700 540 900 300")
+    tap("open-usage")
+    wait("usage-total", 20)
+    check(find("Apps and system"), "the phone's storage has a part for apps and Android")
+    start(A)
+    tap("more"); tap("usage-of")
+    wait("usage-total", 20)
+    shot("usage-folder")
+    check(items()[:2] == ["Sub", "small.bin"], "the biggest first", items())
+    tap("Sub")
+    check(until(lambda: items() == ["big.bin", "deep.txt"]), "a folder opens a page of its own", items())
+    hold("big.bin"); tap("trash")
+    check(until(lambda: items() == ["deep.txt"]), "trashed from there, and measured again", items())
+    back()
+    check(until(lambda: items()[:1] == ["small.bin"]), "the page above knows it", items())
+    back()
+    tap("more"); tap("undo")
+    check(until(lambda: "big.bin" in names(f"{A}/Sub")), "and Undo from the folder", names(f"{A}/Sub"))
+
+
+def saving():
+    """Share › Kamiro, and an app that asks for a file."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    fresh()
+    # Other apps lend files through Android's index.
+    sh(f"screencap -p '{A}/shared.png'; content call --uri content://media --method scan_file --arg '{A}/shared.png'")
+    known = lambda: re.search(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id --where \"_display_name='shared.png'\""))
+    check(until(lambda: known() is not None), "a picture to share")
+    uri = f"content://media/external/images/media/{known().group(1)}"
+    # B is known as a destination.
+    start(A)
+    hold("one.txt"); more("copy-to")
+    tap("other-folder")
+    for name in ("Kamiro-seed", "Moves", "B"):
+        for _ in range(6):
+            if find(name):
+                break
+            sh("input swipe 540 1700 540 1100 300"); time.sleep(0.5)
+        tap(name)
+    tap("send-here")
+    wait("1 item copied")
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W --grant-read-uri-permission -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM {uri} -n {PKG}/io.github.matguitarist.kamiro.SaveActivity")
+    wait("Save “shared.png” to")
+    shot("save-here")
+    tap("B")
+    check(until(lambda: "shared.png" in names(B)), "Share › Kamiro saves under the file's real name", names(B))
+    check(sh(f"cmp '{A}/shared.png' '{B}/shared.png' && echo same").strip() == "same", "every byte of it")
+    check(until(lambda: "SaveActivity" not in in_front()), "and goes away")
+    sh(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT hello -n {PKG}/io.github.matguitarist.kamiro.SaveActivity")
+    time.sleep(1)
+    check("SaveActivity" not in in_front(), "text alone isn't a file: it says so and closes")
+
+    pick = f"{PKG}/io.github.matguitarist.kamiro.PickActivity"
+    sh(f"am start -W -a android.intent.action.GET_CONTENT -c android.intent.category.OPENABLE -t 'text/*' -n {pick}")
+    wait("Choose a file")
+    shot("pick-home")
+    check(not find("settings") and not find("open-trash") and not find("edit-pins"), "choosing: only what helps to find a file")
+    back()
+    check(until(lambda: "PickActivity" not in in_front()), "Back gives up")
+
+
+def keys():
+    """A keyboard: select, cut, paste, undo, rename, trash."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    ctrl = lambda key: (sh(f"input keycombination KEYCODE_CTRL_LEFT KEYCODE_{key}"), time.sleep(0.8))
+    fresh()
+    start(A)
+    ctrl("A")
+    check(find("selected")[0].startswith("4 selected"), "Ctrl+A", find("selected"))
+    ctrl("X")
+    wait("4 items to move")
+    ok("Ctrl+X")
+    tap("Go to Moves"); tap("B")
+    ctrl("V")
+    check(until(lambda: names(B) == ["Sub", "one.txt", "three.txt", "two.txt"]), "Ctrl+V", names(B))
+    ctrl("Z")
+    check(until(lambda: names(B) == [] and len(names(A)) == 4), "Ctrl+Z", names(B))
+    start(A)
+    hold("one.txt")
+    sh("input keyevent KEYCODE_F2")
+    wait("confirm-name")
+    ok("F2")
+    back(); back()
+    if not find("selected"):
+        hold("one.txt")
+    sh("input keyevent KEYCODE_FORWARD_DEL")
+    check(until(lambda: "one.txt" not in names(A)), "Delete", names(A))
+    start(A)
+    # Arrows move the focus; Space selects, Enter opens.
+    for _ in range(4):
+        sh("input keyevent KEYCODE_DPAD_DOWN"); time.sleep(0.3)
+    shot("keyboard-focus")
+    sh("input keyevent KEYCODE_SPACE"); time.sleep(0.6)
+    check(find("selected"), "arrows and Space select")
+
+
+def settings():
+    """Hidden files and the trash's days, from Settings."""
+    A = f"{MOVES}/A"
+    fresh()
+    sh(f"touch '{A}/.hidden.txt'")
+    start("", page="settings")
+    tap("show-hidden"); time.sleep(0.5)
+    start(A)
+    check(".hidden.txt" in items(), "hidden files show", items())
+    start("", page="settings")
+    tap("show-hidden"); time.sleep(0.5)
+    tap("trash-days"); tap("days-90"); time.sleep(0.5)
+    check(find("90 days"), "the trash keeps things 90 days")
+    start(A)
+    hold("one.txt"); tap("trash"); time.sleep(0.8)
+    start("", page="trash")
+    shot("trash-90")
+    check(any("90 days" in (node[0] or "") for node in screen()), "and its page says so", [n[0] for n in screen() if n[0]])
+    start("", page="settings")
+    tap("trash-days"); tap("days-30"); time.sleep(0.5)
+
+
+def spoken():
+    """What TalkBack relies on: each control has words, and a row can be opened and selected."""
+    A = f"{MOVES}/A"
+
+    def height(node):
+        """Less than a finger: it's cut by the edge of the screen, and its words with it."""
+        _, top, _, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+        return bottom - top
+
+    def controls():
+        sh("uiautomator dump /data/local/tmp/spoken.xml")
+        xml = sh("cat /data/local/tmp/spoken.xml")
+        tree = ET.fromstring(xml[xml.index("<?xml"):])
+        return [node for node in tree.iter("node") if node.get("package") == PKG and node.get("clickable") == "true" and height(node) > 90]
+
+    def mute(page):
+        nodes = controls()
+        silent = [
+            (node.get("resource-id"), node.get("bounds")) for node in nodes
+            if not any(part.get("text") or part.get("content-desc") for part in node.iter("node"))
+        ]
+        check(nodes and not silent, f"{page}: {len(nodes)} controls, all with words", silent)
+
+    fresh()
+    launch()
+    mute("Home")
+    sh("input swipe 540 1700 540 700 300"); time.sleep(0.8)
+    mute("Home's end")
+    start("", page="settings")
+    mute("Settings")
+    sh("input swipe 540 1700 540 700 300"); time.sleep(0.8)
+    mute("Settings' end")
+    start(A)
+    mute("a folder")
+    rows = [node for node in controls() if node.get("resource-id") == "item" and node.get("long-clickable") == "true"]
+    check(len(rows) == 4, "each row says it can be held to select", len(rows))
+    hold("one.txt")
+    mute("a selection")
+    tap("cut")
+    mute("the paste bar")
+    tap("paste")  # Where it already is: nothing moves, and nothing waits for the next part.
+    start(A, page="disk-usage")
+    wait("usage-total", 20)
+    mute("Disk usage")
+
+
+def drive():
+    """An SD card that Android simulates: browse, copy both ways, its own trash, pulled out during a copy. Taken away at the end."""
+    A = f"{MOVES}/A"
+    fresh()
+    try:
+        sh("sm set-virtual-disk true")
+        check(until(lambda: "disk:" in sh("sm list-disks"), 15), "Android made a disk")
+        disk = sh("sm list-disks").split()[0]
+        if "mounted" not in "".join(line for line in sh("sm list-volumes public").splitlines()):
+            sh(f"sm partition {disk} public")
+        check(until(lambda: " mounted " in sh("sm list-volumes public"), 30), "and mounted it", sh("sm list-volumes all"))
+        volume, _, uuid = sh("sm list-volumes public").split()[:3]
+        root = f"/storage/{uuid}"
+        launch()
+        sh("input swipe 540 1700 540 700 300"); time.sleep(0.8)
+        wait("drive")
+        shot("home-drive")
+        ok("it's on Home, under Locations")
+        tap("eject"); time.sleep(1.5)
+        shot("eject")
+        check("settings" in in_front().lower(), "Eject opens Android's page", in_front())
+        launch()
+        sh("input swipe 540 1700 540 700 300"); time.sleep(0.8)
+        tap("drive")
+        time.sleep(1)
+        check(not find("Android doesn’t let Kamiro read this drive."), "and opens")
+        start(A)
+        hold("one.txt"); tap("Sub"); tap("copy")
+        start(root)
+        tap("paste")
+        wait("2 items copied")
+        check(sh(f"cat {root}/Sub/deep.txt").strip() == "deep", "copied to the drive", sh(f"ls -AR {root}"))
+        shot("drive")
+        hold("one.txt"); tap("trash")
+        wait("1 item moved to the trash")
+        check(".Kamiro-trash-test" in names(root) and "one.txt" not in names(root), "its trash is on the drive itself", names(root))
+        tap("Undo")
+        check(until(lambda: "one.txt" in names(root)), "Undo", names(root))
+        start(root)
+        # Android makes its own folders on a new card: Sub is below them.
+        sh("input swipe 540 1700 540 900 300"); time.sleep(0.8)
+        hold("Sub"); tap("cut")
+        start(f"{MOVES}/B"); tap("paste")
+        check(until(lambda: names(f"{MOVES}/B") == ["Sub"] and "Sub" not in names(root)), "moved back to the phone", names(root))
+        # Pulled out during a move: big enough to still be going.
+        sh(f"mkdir '{A}/Big'; for n in 1 2 3; do head -c 120000000 /dev/zero > '{A}/Big'$n.bin; done")
+        start(A)
+        hold("Big1.bin"); tap("Big2.bin"); tap("Big3.bin"); tap("cut")
+        start(root)
+        x, y = middle(wait("paste"))
+        sh(f"input tap {x} {y}; sleep 0.4; sm unmount {volume}")
+        time.sleep(3)
+        shot("drive-pulled")
+        left = [name for name in names(A) if name.endswith(".bin")]
+        print("     still on the phone:", left)
+        check(find("OK") or len(left) < 3, "pulled out: it says what wasn't moved", [n[0] for n in screen() if n[0]])
+        if find("OK"):
+            check(any("the drive was taken out" in n[0] for n in screen() if n[0]), "and why", [n[0] for n in screen() if n[0]])
+            tap("OK"); time.sleep(0.6)
+            shot("drive-gone")
+        sh(f"sm mount {volume}")
+        until(lambda: " mounted " in sh("sm list-volumes public"), 20)
+        time.sleep(2)
+        there = names(root)
+        check(all(name in there or name in left for name in ("Big1.bin", "Big2.bin", "Big3.bin")), "nothing is lost", (left, there))
+        check(not any("Kamiro-copy" in name for name in there), "and no unfinished copy stays", there)
+    finally:
+        sh("sm set-virtual-disk false")
+        fresh()
+
+
 def share():
     """Android's share sheet opens; nothing is sent."""
     start(SEED)
@@ -1245,7 +1488,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -1253,6 +1496,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "search", "preview", "pinch", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "usage", "saving", "keys", "settings", "spoken", "drive", "search", "preview", "pinch", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

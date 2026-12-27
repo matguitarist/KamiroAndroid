@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.work.FileWork
 import io.github.matguitarist.kamiro.work.TrashRow
@@ -63,6 +65,7 @@ fun TrashScreen(work: FileWork, onBack: () -> Unit) {
     val rows by work.trashed.collectAsStateWithLifecycle()
     var ids by remember { mutableStateOf(emptySet<String>()) }
     var deleting by remember { mutableStateOf<List<TrashRow>?>(null) }
+    val days by (LocalContext.current.applicationContext as KamiroApp).settings.trashDays.collectAsStateWithLifecycle()
     val chosen = rows.filter { it.id in ids }
     val bars = LocalBars.current
     LaunchedEffect(Unit) { work.refreshTrash() }
@@ -103,13 +106,13 @@ fun TrashScreen(work: FileWork, onBack: () -> Unit) {
                 ) {
                     item {
                         Text(
-                            stringResource(R.string.trash_days), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            pluralStringResource(R.plurals.trash_days, days, days), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     items(rows, key = { it.id }) { row ->
                         val id = row.id
-                        TrashItemRow(row, id in ids) { ids = if (id in ids) ids - id else ids + id }
+                        TrashItemRow(row, days, id in ids) { ids = if (id in ids) ids - id else ids + id }
                     }
                 }
             }
@@ -147,9 +150,9 @@ fun TrashScreen(work: FileWork, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TrashItemRow(row: TrashRow, selected: Boolean, onToggle: () -> Unit) {
+private fun TrashItemRow(row: TrashRow, kept: Int, selected: Boolean, onToggle: () -> Unit) {
     val back by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, label = "back")
-    val days = row.trashed.daysLeft(System.currentTimeMillis())
+    val days = row.trashed.daysLeft(System.currentTimeMillis(), kept)
     val left = if (days == 0) stringResource(R.string.last_day) else pluralStringResource(R.plurals.days_left, days, days)
     val from = stringResource(R.string.trash_from, left, row.trashed.origin.parent?.fileName?.toString() ?: "/")
     val spoken = "${row.item.name}, $from"

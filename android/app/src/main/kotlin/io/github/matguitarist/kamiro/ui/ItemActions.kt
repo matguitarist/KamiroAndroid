@@ -1,6 +1,7 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,7 @@ class ItemActions(
     private val folder: String?,
     private val pages: Pages,
     private val shown: MutableState<String?>,
+    private val picking: Picking?,
 ) {
     /** The picture or video that's open, full screen, over the list. */
     var previewing by shown
@@ -73,6 +75,10 @@ class ItemActions(
 
     fun open(item: FileItem, choose: Boolean = false) {
         if (item.isFolder) return pages.folder(item.path, null)
+        if (picking != null) {
+            if (picking.fits(item)) picking.onPick(listOf(item)) else Toast.makeText(context, R.string.not_the_kind, Toast.LENGTH_SHORT).show()
+            return
+        }
         if (item.isZip && !choose) return pages.zip(item.path, "")
         val preview = if (choose) null else Preview.of(item)
         if (preview?.isMedia == true) {
@@ -163,7 +169,8 @@ fun rememberItemActions(
     val scope = rememberCoroutineScope()
     // The open picture is still open once the phone is turned.
     val shown = rememberSaveable { mutableStateOf<String?>(null) }
-    return remember(context, work, folder) { ItemActions(context, scope, work, folder, pages, shown) }
+    val picking = LocalPicking.current
+    return remember(context, work, folder, picking) { ItemActions(context, scope, work, folder, pages, shown, picking) }
 }
 
 /** The dialogs and sheets of [actions]. [onDone] hears that what was asked of the selection is on its way. */
@@ -201,6 +208,18 @@ fun ItemDialogs(work: FileWork, actions: ItemActions, onDone: () -> Unit) {
 fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileItem>, onLeave: () -> Unit, inSearch: Boolean = false) {
     val bars = LocalBars.current
     bars.Take()
+    val place = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+    LocalPicking.current?.let { return PickBar(it, chosen, place) }
+    OnShortcut { shortcut ->
+        when (shortcut) {
+            Shortcut.Cut -> { work.cut(chosen); onLeave() }
+            Shortcut.Copy -> { work.copy(chosen); onLeave() }
+            Shortcut.Trash -> { work.toTrash(chosen); onLeave() }
+            Shortcut.Rename -> actions.rename(chosen, onLeave)
+            else -> return@OnShortcut false
+        }
+        true
+    }
     val settings = (LocalContext.current.applicationContext as KamiroApp).settings
     val pins by settings.pins.collectAsStateWithLifecycle()
     val one = chosen.singleOrNull()
@@ -222,7 +241,7 @@ fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileIt
         add(R.string.properties, "properties-of") { actions.properties = chosen }
     }
     SelectionBar(
-        chosen, choices, Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+        chosen, choices, place,
         onCut = { work.cut(chosen); onLeave() },
         onCopy = { work.copy(chosen); onLeave() },
         onShare = { actions.share(chosen, onLeave) },

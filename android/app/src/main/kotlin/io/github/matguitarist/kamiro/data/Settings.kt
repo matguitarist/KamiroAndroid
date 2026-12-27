@@ -3,6 +3,7 @@ package io.github.matguitarist.kamiro.data
 import android.app.UiModeManager
 import android.content.Context
 import androidx.core.content.edit
+import io.github.matguitarist.kamiro.files.Trash
 import io.github.matguitarist.kamiro.model.Accent
 import io.github.matguitarist.kamiro.model.Destinations
 import io.github.matguitarist.kamiro.model.FolderView
@@ -79,6 +80,24 @@ class Settings(context: Context) {
         )
     }
 
+    /** Days an item stays in the trash. */
+    private val trash = MutableStateFlow(store.getInt(TRASH_DAYS, Trash.DAYS))
+    val trashDays: StateFlow<Int> = trash
+
+    fun setTrashDays(days: Int) {
+        trash.value = days
+        store.edit { putInt(TRASH_DAYS, days) }
+    }
+
+    /** Kamiro asks who's there before it shows anything. */
+    private val lock = MutableStateFlow(store.getBoolean(APP_LOCK, false))
+    val appLock: StateFlow<Boolean> = lock
+
+    fun setAppLock(isOn: Boolean) {
+        lock.value = isOn
+        store.edit { putBoolean(APP_LOCK, isOn) }
+    }
+
     /** The folders on Home, by their paths. Until someone changes them, those a phone comes with. */
     private val pinned = MutableStateFlow(paths(PINS) ?: Storage.pins().map { it.path })
     val pins: StateFlow<List<String>> = pinned
@@ -113,6 +132,8 @@ class Settings(context: Context) {
     }
 
     private companion object {
+        const val TRASH_DAYS = "trash_days"
+        const val APP_LOCK = "app_lock"
         const val PINS = "pins"
         const val DESTINATIONS = "destinations"
         const val THEME = "theme"

@@ -33,8 +33,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavType
@@ -64,13 +62,25 @@ private fun folderRoute(path: String, show: String? = null) =
 
 private fun readRoute(path: String) = "read?file=${Uri.encode(path)}"
 
+private fun usageRoute(path: String) = "usage?path=${Uri.encode(path)}"
+
 private fun zipRoute(path: String, inside: String = "") = "zip?file=${Uri.encode(path)}&inside=${Uri.encode(inside)}"
 
 private fun searchRoute(query: SearchQuery) = "search?" + query.saved().entries.joinToString("&") { (key, value) -> "$key=${Uri.encode(value)}" }
 
-/** The page that asks for access while it's off, then the app's screens. */
+/** The app's screens. With [picking], they serve to choose a file for another app, and [onClose] gives up. */
 @Composable
-fun KamiroRoot(snapshot: Snapshot?) {
+fun KamiroRoot(snapshot: Snapshot?, picking: Picking? = null, onClose: () -> Unit = {}) {
+    CompositionLocalProvider(LocalPicking provides picking) {
+        AccessGate(ask = snapshot?.page == "access") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Screens(snapshot, onClose) }
+        }
+    }
+}
+
+/** The page that asks for access while it's off, or when told to [ask]; then what's inside. */
+@Composable
+fun AccessGate(ask: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(Storage.isOpen()) }
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -79,32 +89,28 @@ fun KamiroRoot(snapshot: Snapshot?) {
         open = Storage.isOpen()
         onPauseOrDispose { }
     }
-    Surface(
-        Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        if (!open || snapshot?.page == "access") {
-            AccessScreen(stillOff = asked, onAllow = {
-                asked = true
-                context.startActivity(Storage.accessSettings(context))
-            })
-        } else {
-            Screens(snapshot)
-        }
+    if (open && !ask) return Box(Modifier.fillMaxSize().tagged()) { content() }
+    Surface(Modifier.fillMaxSize().tagged(), color = MaterialTheme.colorScheme.surface) {
+        AccessScreen(stillOff = asked, onAllow = {
+            asked = true
+            context.startActivity(Storage.accessSettings(context))
+        })
     }
 }
 
 @Composable
-private fun Screens(snapshot: Snapshot?) {
+private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
     val nav = rememberNavController()
     val still = rememberReduceMotion()
     val work = (LocalContext.current.applicationContext as KamiroApp).work
     val here by nav.currentBackStackEntryAsState()
+    val picking = LocalPicking.current
     val pages = remember(nav) {
         Pages(
             folder = { path, show -> nav.navigate(folderRoute(path, show)) },
             read = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
             zip = { path, inside -> nav.navigate(zipRoute(path, inside)) },
+            usage = { nav.navigate(usageRoute(it)) },
             rename = { nav.navigate(RENAME) { launchSingleTop = true } },
         )
     }
@@ -131,6 +137,7 @@ private fun Screens(snapshot: Snapshot?) {
                     page = snapshot?.page,
                     onSearch = { nav.navigate(searchRoute(it)) { launchSingleTop = true } },
                     onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } },
+                    onClose = onClose,
                     onOpenSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
                 )
             }
@@ -172,6 +179,9 @@ private fun Screens(snapshot: Snapshot?) {
                 navArgument("inside") { type = NavType.StringType; defaultValue = "" },
             ),
         ) { Page { ZipScreen(pages, snapshot?.page, onBack = { nav.popBackStack() }) } }
+        composable("usage?path={path}", arguments = listOf(navArgument("path") { type = NavType.StringType })) {
+            Page { UsageScreen(pages, onBack = { nav.popBackStack() }, onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } }) }
+        }
         composable(RENAME) { Page { RenameScreen(onClose = { nav.popBackStack() }) } }
         composable(TRASH) { Page { TrashScreen(work, onBack = { nav.popBackStack() }) } }
         composable(SETTINGS) {
@@ -191,7 +201,7 @@ private fun Screens(snapshot: Snapshot?) {
     WorkOverlay(
         work,
         folder = here?.arguments?.getString("path"),
-        pasteBar = here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true || it?.startsWith("search") == true },
+        pasteBar = picking == null && here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true || it?.startsWith("search") == true },
     )
     }
     }
@@ -202,6 +212,7 @@ private fun Screens(snapshot: Snapshot?) {
         there = true
         when (wanted.page) {
             "home", "home-edit" -> Unit
+            "disk-usage" -> nav.navigate(usageRoute(wanted.path ?: Storage.home))
             "trash" -> nav.navigate(TRASH)
             "settings" -> nav.navigate(SETTINGS)
             "log" -> nav.navigate(LOG)

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kamiro's folder in one color, for themed icons. Shapes from the Mac app's Icon/AppIcon.icon; S-043 gives them their final look. -->
+<!-- The same in one color, for themed icons: the back of the folder stops at its front, so the arrow is cut right through. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
-    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.7" android:scaleY="0.7">
-        <path android:fillColor="#FFFFFF" android:fillAlpha="0.5" android:pathData="M172,284 A72,72 0 0 1 244,212 L420,212 C462,212 468,284 516,284 L780,284 A72,72 0 0 1 852,356 L852,740 A72,72 0 0 1 780,812 L244,812 A72,72 0 0 1 172,740 Z" />
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M246,388 L778,388 A74,74 0 0 1 852,462 L852,738 A74,74 0 0 1 778,812 L246,812 A74,74 0 0 1 172,738 L172,462 A74,74 0 0 1 246,388 Z M456,492 A28,28 0 0 1 495.6,492 L584,580.4 A28,28 0 0 1 584,620 L495.6,708.4 A28,28 0 1 1 456,668.8 L524.6,600.2 L456,531.6 A28,28 0 0 1 456,492 Z" />
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.5" android:pathData="M172,284 A72,72 0 0 1 244,212 L420,212 C462,212 468,284 516,284 L780,284 A72,72 0 0 1 852,356 L852,462 A74,74 0 0 0 778,388 L246,388 A74,74 0 0 0 172,462 Z" />
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M246,388 L778,388 A74,74 0 0 1 852,462 L852,738 A74,74 0 0 1 778,812 L246,812 A74,74 0 0 1 172,738 L172,462 A74,74 0 0 1 246,388 Z M439,465 A35,35 0 0 1 488.5,465 L599,575.5 A35,35 0 0 1 599,625 L488.5,735.5 A35,35 0 1 1 439,686 L524.75,600.25 L439,514.5 A35,35 0 0 1 439,465 Z" />
     </group>
 </vector>

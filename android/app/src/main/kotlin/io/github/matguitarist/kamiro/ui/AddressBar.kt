@@ -112,11 +112,12 @@ fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -> Unit =
 @Composable
 fun PathMenu(
     open: Boolean, onClose: () -> Unit, onCopy: () -> Unit, onType: () -> Unit,
-    undo: Pair<String, () -> Unit>? = null, pin: Pair<Int, () -> Unit>? = null, onProperties: (() -> Unit)? = null,
+    undo: Pair<String, () -> Unit>? = null, pin: Pair<Int, () -> Unit>? = null, onUsage: (() -> Unit)? = null, onProperties: (() -> Unit)? = null,
 ) {
     DropdownMenu(open, onClose, Modifier.tagged()) {
         if (undo != null) DropdownMenuItem({ Text(undo.first) }, { onClose(); undo.second() }, Modifier.testTag("undo"))
         if (pin != null) DropdownMenuItem({ Text(stringResource(pin.first)) }, { onClose(); pin.second() }, Modifier.testTag("pin-folder"))
+        if (onUsage != null) DropdownMenuItem({ Text(stringResource(R.string.disk_usage)) }, { onClose(); onUsage() }, Modifier.testTag("usage-of"))
         DropdownMenuItem({ Text(stringResource(R.string.copy_path)) }, { onClose(); onCopy() })
         DropdownMenuItem({ Text(stringResource(R.string.go_to_path)) }, { onClose(); onType() }, Modifier.testTag("type-path"))
         if (onProperties != null) DropdownMenuItem({ Text(stringResource(R.string.properties)) }, { onClose(); onProperties() }, Modifier.testTag("folder-properties"))

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import io.github.matguitarist.androidlib.log.AppLog
@@ -56,6 +57,19 @@ object OpenFile {
             AppLog.w("Open", "Can't share ${items.size} files at once", error)
             false
         }
+    }
+
+    /** The files, lent to the app that asked for them. */
+    fun lending(context: Context, items: List<FileItem>): Intent {
+        val addresses = items.map { address(context, it) }
+        val answer = Intent().addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        answer.clipData = ClipData.newRawUri(null, addresses.first()).apply { addresses.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        return if (addresses.size == 1) answer.setData(addresses.first()) else answer
+    }
+
+    /** Only Android may eject a drive: this is its page for it. */
+    fun eject(context: Context) {
+        if (!start(context, Intent(Settings.ACTION_MEMORY_CARD_SETTINGS))) start(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
     }
 
     fun copyText(context: Context, text: String) {

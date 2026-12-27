@@ -114,6 +114,7 @@ fun SearchScreen(
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
     val actions = rememberItemActions(work, null, pages)
     val keyboard = LocalSoftwareKeyboardController.current
+    val picking = LocalPicking.current
     val storage = stringResource(R.string.internal_storage)
     fun leave() { model.selection = Selection() }
     BackHandler(!selection.isEmpty) { leave() }
@@ -158,10 +159,10 @@ fun SearchScreen(
                 when {
                     results.query.isEmpty -> Message(Icons.Outlined.Search, stringResource(R.string.search_start))
                     items.isNotEmpty() -> ItemList(
-                        items, model.view, emptyMap(), emptyMap(), selection, cut, LocalBars.current.room,
+                        items, model.view, emptyMap(), emptyMap(), selection, picking?.unfit(items) ?: cut, LocalBars.current.room,
                         show = null, onShown = {},
                         onOpen = { actions.open(it) },
-                        onSelect = { keyboard?.hide(); model.selection = it },
+                        onSelect = { if (picking?.several != false) { keyboard?.hide(); model.selection = it } },
                         onCount = {},
                         onIconSize = { model.show(model.view.copy(iconSize = it)) },
                         follow = actions.previewing,

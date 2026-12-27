@@ -66,7 +66,7 @@ private fun defaultPin(path: String): DefaultPin? = DefaultPin.entries.firstOrNu
 /** A folder as people call it: "Downloads" for Download, "Internal storage" for /storage/emulated/0. */
 @Composable
 fun folderLabel(path: String): String =
-    defaultPin(path)?.let { stringResource(it.label) } ?: if (path == Storage.home) stringResource(R.string.internal_storage) else path.substringAfterLast('/')
+    defaultPin(path)?.let { stringResource(it.label) } ?: rememberRoots().firstOrNull { it.path == path }?.name ?: path.substringAfterLast('/')
 
 fun folderIcon(path: String): ImageVector = when (defaultPin(path)) {
     DefaultPin.Downloads -> Icons.Outlined.Download
@@ -76,13 +76,13 @@ fun folderIcon(path: String): ImageVector = when (defaultPin(path)) {
     null -> if (path == Storage.home) Icons.Outlined.Smartphone else Icons.Outlined.Folder
 }
 
-/** The folders the person put on Home. [gone] are those that aren't there anymore. */
+/** The folders the person put on Home, that [onEditing] lets them change. [gone] are those that aren't there anymore. */
 @Composable
-fun PinnedSection(pins: List<String>, gone: Set<String>, editing: Boolean, onEditing: (Boolean) -> Unit, onChange: ((List<String>) -> List<String>) -> Unit, onOpen: (String) -> Unit) {
+fun PinnedSection(pins: List<String>, gone: Set<String>, editing: Boolean, onEditing: ((Boolean) -> Unit)?, onChange: ((List<String>) -> List<String>) -> Unit, onOpen: (String) -> Unit) {
     if (pins.isEmpty() && !editing) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.pinned)) }
-        TextButton({ onEditing(!editing) }, Modifier.padding(top = 12.dp).offset(x = 12.dp).testTag("edit-pins")) {
+        if (onEditing != null) TextButton({ onEditing(!editing) }, Modifier.padding(top = 12.dp).offset(x = 12.dp).testTag("edit-pins")) {
             // A button is wider than a short word: it stays on the side of "See all".
             Text(stringResource(if (editing) R.string.done else R.string.edit), Modifier.widthIn(min = 34.dp), textAlign = TextAlign.End)
         }

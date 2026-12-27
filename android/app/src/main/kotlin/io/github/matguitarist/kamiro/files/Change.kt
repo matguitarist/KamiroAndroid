@@ -16,7 +16,7 @@ sealed interface Change {
 }
 
 /** Undoes changes, the last one first. Nothing is ever deleted: undoing a copy puts it in the trash. */
-class Undo(private val disk: Disk, private val trash: Trash) {
+class Undo(private val disk: Disk, private val trash: Bin) {
     /** Goes on past an item that can't go back, which stays where it is. Returns those; [undone] hears of the others. */
     fun run(changes: List<Change>, undone: (Change) -> Unit = {}): List<Failure> {
         val failures = mutableListOf<Failure>()

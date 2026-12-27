@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.core.content.edit
 import io.github.matguitarist.androidlib.log.AppLog
 import io.github.matguitarist.kamiro.R
+import io.github.matguitarist.kamiro.data.Drives
 import io.github.matguitarist.kamiro.data.FolderReader
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.files.Answer
@@ -14,6 +15,7 @@ import io.github.matguitarist.kamiro.files.Choice
 import io.github.matguitarist.kamiro.files.Conflict
 import io.github.matguitarist.kamiro.files.Disk
 import io.github.matguitarist.kamiro.files.Failure
+import io.github.matguitarist.kamiro.files.Incoming
 import io.github.matguitarist.kamiro.files.Interrupted
 import io.github.matguitarist.kamiro.files.Journal
 import io.github.matguitarist.kamiro.files.Load
@@ -23,12 +25,14 @@ import io.github.matguitarist.kamiro.files.Naming
 import io.github.matguitarist.kamiro.files.Pack
 import io.github.matguitarist.kamiro.files.Progress
 import io.github.matguitarist.kamiro.files.Reason
+import io.github.matguitarist.kamiro.files.Receive
 import io.github.matguitarist.kamiro.files.RenameBatch
 import io.github.matguitarist.kamiro.files.RenameLine
 import io.github.matguitarist.kamiro.files.Stopped
 import io.github.matguitarist.kamiro.files.Transfer
 import io.github.matguitarist.kamiro.files.Trash
 import io.github.matguitarist.kamiro.files.Trashed
+import io.github.matguitarist.kamiro.files.Trashes
 import io.github.matguitarist.kamiro.files.Undo
 import io.github.matguitarist.kamiro.files.Unpack
 import io.github.matguitarist.kamiro.files.Way
@@ -63,7 +67,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
-enum class Deed { Moved, Copied, Pasted, Renamed, Made, Trashed, PutBack, Deleted, Undone, Extracted, Compressed, Pinned, Unpinned }
+enum class Deed { Moved, Copied, Pasted, Renamed, Made, Trashed, PutBack, Deleted, Undone, Extracted, Compressed, Saved, Pinned, Unpinned }
 
 /** Something that was done, to say it and to undo it. */
 class Done(val deed: Deed, val count: Int, val changes: List<Change> = emptyList())
@@ -106,6 +110,8 @@ class FileWork(
     private val onMoved: (from: String, to: String) -> Unit,
     /** Something was sent to a folder. */
     private val onSent: (folder: String) -> Unit,
+    private val drives: Drives,
+    private val trashDays: () -> Int,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val turn = Mutex()
@@ -113,7 +119,7 @@ class FileWork(
     private val asking = Mutex()
     private val disk = Disk()
     private val home = Paths.get(Storage.home)
-    private var trash = Trash(home.resolve(trashName()), home, disk)
+    private var trash = trashes(home.resolve(trashName()))
     private val journal = Journal(File(app.filesDir, "transfer"))
     private val store = app.getSharedPreferences("work", Context.MODE_PRIVATE)
     private val stopping = AtomicBoolean()
@@ -149,19 +155,55 @@ class FileWork(
             }
             // What was looked at in zips.
             looks.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY }?.forEach { it.deleteRecursively() }
-            val gone = trash.purge()
-            if (gone > 0) AppLog.i("Work", "$gone items left the trash after ${Trash.DAYS} days")
+            val gone = trash.purge(trashDays())
+            if (gone > 0) AppLog.i("Work", "$gone items left the trash after ${trashDays()} days")
+        }
+        scope.launch {
+            drives.all.collect {
+                cleanDrives()
+                readTrash()
+            }
         }
     }
 
     /** Debug and test copies keep their own trash, so trying things never touches the real one. */
     private fun trashName() = ".Kamiro-trash" + app.packageName.substringAfter("kamiro").replace('.', '-')
 
-    fun isInTrash(path: String): Boolean = trash.folder.toString().let { path == it || path.startsWith("$it/") }
+    private fun trashes(folder: Path) = Trashes(Trash(folder, home, disk)) {
+        drives.all.value.filter { it.isOpen }.map { drive -> Paths.get(drive.path).let { Trash(it.resolve(trashName()), it, disk) } }
+    }
+
+    fun isInTrash(path: String): Boolean = trash.holds(Paths.get(path))
+
+    /** Removes the unfinished copies left on drives that were pulled out, once they're back. */
+    private fun cleanDrives() {
+        val left = store.getStringSet(LEFTOVERS, null).orEmpty().toSet()
+        val cleaned = left.filterTo(HashSet()) { name ->
+            val path = Paths.get(name)
+            if (Disk.isHiddenCopy(path) && !isUnplugged(name) && disk.exists(path)) runCatching { disk.deleteTree(path) }
+            !isUnplugged(name) && !disk.exists(path)
+        }
+        if (cleaned.isNotEmpty()) store.edit { putStringSet(LEFTOVERS, left - cleaned) }
+    }
+
+    private fun keepLeftovers(paths: List<Path>) {
+        if (paths.isNotEmpty()) store.edit { putStringSet(LEFTOVERS, store.getStringSet(LEFTOVERS, null).orEmpty() + paths.map { it.toString() }) }
+    }
+
+    /** Whether [path] is on a drive that isn't there now. */
+    private fun isUnplugged(path: String) = path.startsWith("/storage/") && !path.startsWith("/storage/emulated/") &&
+        drives.all.value.none { path == it.path || path.startsWith(it.path + "/") }
+
+    /** What fails when a drive leaves gives all sorts of errors: the person is told about the drive. */
+    private fun named(failures: List<Failure>, places: List<String>): List<Failure> {
+        if (failures.isEmpty()) return failures
+        drives.refresh()
+        return if (places.any(::isUnplugged)) failures.map { it.copy(reason = Reason.Unplugged) } else failures
+    }
 
     /** For tools/test-android.py: a trash inside the sample folder. */
     fun useTrash(folder: String) {
-        trash = Trash(Paths.get(folder), home, disk)
+        trash = trashes(Paths.get(folder))
         refreshTrash()
     }
 
@@ -212,7 +254,8 @@ class FileWork(
                 Transfer(disk, trash, app.getString(R.string.copy_word), journal, stopping::get, ::ask, progress).run(loads, Paths.get(folder))
             }
             if (outcome.missing > 0) onUntouched()
-            finish(Done(deed, outcome.placed.size, outcome.changes), outcome.failures, outcome.missing)
+            keepLeftovers(outcome.leftovers)
+            finish(Done(deed, outcome.placed.size, outcome.changes), named(outcome.failures, loads.map { it.path } + folder), outcome.missing)
             outcome.placed.lastOrNull()?.let { reveal.value = it.toString() }
         }
     }
@@ -252,6 +295,19 @@ class FileWork(
     fun stop() {
         stopping.set(true)
         question.value?.answer(Choice.Stop)
+    }
+
+    /** Saves what another app shares. Ends once it's done; true when every file is there. */
+    suspend fun save(items: List<Incoming>, folder: String): Boolean {
+        onSent(folder)
+        var whole = false
+        job(turn) {
+            val outcome = running(Deed.Saved, items.size) { progress -> Receive(disk, journal, stopping::get, progress).run(items, Paths.get(folder)) }
+            keepLeftovers(outcome.leftovers)
+            finish(Done(Deed.Saved, outcome.placed.size, outcome.changes), named(outcome.failures, listOf(folder)), outcome.missing)
+            whole = outcome.placed.size == items.size
+        }.join()
+        return whole
     }
 
     // Zips
@@ -567,6 +623,7 @@ class FileWork(
 
     private companion object {
         const val WAITING = "waiting"
+        const val LEFTOVERS = "leftovers"
         const val OPEN_BOOKS = 3
         const val DAY = 24 * 60 * 60 * 1000L
     }

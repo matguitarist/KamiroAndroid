@@ -102,6 +102,7 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** What each folder here weighs, as it's measured. */
     val sizes = mutableStateMapOf<String, Long>()
     private val measures = (app as KamiroApp).sizes
+    private val drives = (app as KamiroApp).drives
 
     private val reloader = Reloader { read() }
 
@@ -109,6 +110,8 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
     suspend fun watch() = coroutineScope {
         launch { reloader.run() }
         launch { Storage.changes(path).collect { reloader.changed() } }
+        // A drive that's pulled out takes its folders with it.
+        launch { drives.all.collect { reloader.changed() } }
         launch { contents.collectLatest { measure((it as? FolderContents.Items)?.items.orEmpty().filter(FileItem::isFolder)) } }
         reloader.changed()
     }

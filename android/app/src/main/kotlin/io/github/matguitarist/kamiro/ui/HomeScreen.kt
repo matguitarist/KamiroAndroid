@@ -24,15 +24,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Eject
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.SdCard
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +87,7 @@ import io.github.matguitarist.kamiro.model.Kind
 import io.github.matguitarist.kamiro.model.KindGroup
 import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Since
+import io.github.matguitarist.kamiro.system.OpenFile
 import io.github.matguitarist.kamiro.work.FileWork
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -96,10 +102,14 @@ fun HomeScreen(
     onSearch: (SearchQuery) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
+    onClose: () -> Unit,
     model: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val settings = (context.applicationContext as KamiroApp).settings
+    val app = context.applicationContext as KamiroApp
+    val settings = app.settings
+    val picking = LocalPicking.current
+    val drives by app.drives.all.collectAsStateWithLifecycle()
     val pins by settings.pins.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(page == "home-edit") }
     var gone by remember { mutableStateOf(emptySet<String>()) }
@@ -111,6 +121,7 @@ fun HomeScreen(
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
     LifecycleResumeEffect(Unit) {
         room = Storage.room(context)
+        app.drives.refresh()
         work.refreshTrash()
         onPauseOrDispose { }
     }
@@ -124,9 +135,15 @@ fun HomeScreen(
         behind,
         topBar = {
             TopAppBar(
-                title = { Text("Kamiro", Modifier.semantics { heading() }) },
+                title = {
+                    Text(
+                        if (picking == null) "Kamiro" else stringResource(if (picking.several) R.string.choose_files else R.string.choose_file),
+                        Modifier.semantics { heading() },
+                    )
+                },
+                navigationIcon = { if (picking != null) IconButton(onClose) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) } },
                 actions = {
-                    IconButton(onOpenSettings, Modifier.testTag("settings")) {
+                    if (picking == null) IconButton(onOpenSettings, Modifier.testTag("settings")) {
                         Icon(Icons.Outlined.Settings, stringResource(R.string.settings))
                     }
                 },
@@ -152,11 +169,25 @@ fun HomeScreen(
                     three.forEach { KindTile(it, Modifier.weight(1f)) { onSearch(SearchQuery(groups = setOf(it))) } }
                 }
             }
-            PinnedSection(pins, gone, editing, { editing = it }, settings::changePins) { pages.folder(it, null) }
+            PinnedSection(pins, gone, editing, if (picking == null) ({ on -> editing = on }) else null, settings::changePins) { pages.folder(it, null) }
             SectionTitle(stringResource(R.string.locations))
-            StorageTile(room) { pages.folder(Storage.home, null) }
-            Spacer(Modifier.size(8.dp))
-            TrashTile(trashed.size, onOpenTrash)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val name = stringResource(R.string.internal_storage)
+                StorageTile(name, Icons.Outlined.Smartphone, room, "storage", onClick = { pages.folder(Storage.home, null) }) {
+                    if (picking == null) IconButton({ pages.usage(Storage.home) }, Modifier.testTag("open-usage")) {
+                        Icon(Icons.Outlined.DataUsage, stringResource(R.string.disk_usage), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                drives.forEach { drive ->
+                    val icon = if (drive.isCard) Icons.Outlined.SdCard else Icons.Outlined.Usb
+                    StorageTile(drive.name, icon, drive.room, "drive", drive.isReadOnly, { pages.folder(drive.path, null) }) {
+                        if (picking == null) IconButton({ OpenFile.eject(context) }, Modifier.testTag("eject")) {
+                            Icon(Icons.Outlined.Eject, stringResource(R.string.eject_named, drive.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (picking == null) TrashTile(trashed.size, onOpenTrash)
+            }
             Spacer(Modifier.size(LocalBars.current.room))
         }
     }
@@ -265,14 +296,15 @@ private fun TrashTile(count: Int, onClick: () -> Unit) {
     }
 }
 
+/** A storage and its room, with [button] at the end. */
 @Composable
-private fun StorageTile(room: Room?, onClick: () -> Unit) {
-    Surface(onClick, Modifier.fillMaxWidth().testTag("storage"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Smartphone, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+private fun StorageTile(name: String, icon: ImageVector, room: Room?, tag: String, isReadOnly: Boolean = false, onClick: () -> Unit, button: @Composable () -> Unit) {
+    Surface(onClick, Modifier.fillMaxWidth().testTag(tag), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.internal_storage), style = MaterialTheme.typography.titleMedium)
+                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 if (room != null && room.total > 0) {
                     Spacer(Modifier.size(8.dp))
                     LinearProgressIndicator(
@@ -282,12 +314,17 @@ private fun StorageTile(room: Room?, onClick: () -> Unit) {
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        stringResource(R.string.room, sizeText(room.free), sizeText(room.total)),
+                        listOfNotNull(
+                            stringResource(R.string.room, sizeText(room.free), sizeText(room.total)),
+                            if (isReadOnly) stringResource(R.string.read_only) else null,
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            Spacer(Modifier.width(4.dp))
+            button()
         }
     }
 }

@@ -23,7 +23,7 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Replace | The item already there goes to the trash | Overwrite | Remplacer |
 | Keep both | The new item gets "name 2" | Rename, duplicate | Garder les deux |
 | Skip | Leave this item out | Ignore, pass | Ignorer |
-| Move to trash | Can be put back for 30 days | Delete, recycle | Placer dans la corbeille |
+| Move to trash | Can be put back for the days chosen in Settings (30 at first) | Delete, recycle | Placer dans la corbeille |
 | Put back * | From the trash to where it was | Restore | Remettre en place |
 | Delete immediately | Gone for good | Delete permanently, shred | Supprimer immédiatement |
 | Selection | The items chosen in a folder | Marked, checked | Sélection |
@@ -44,3 +44,8 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Last used * | The folders things were last sent to | Recent folders, history | Dernières destinations |
 | Extract here, Extract to… | Take a zip's items out next to it, or in a folder to choose | Unzip here | Extraire ici, Extraire vers… |
 | Password | What a locked zip asks for | Key, passphrase, code | Mot de passe |
+| Drive * | An SD card or a USB drive that's plugged in | Volume, external storage, removable | Lecteur |
+| Eject | Make a drive safe to pull out; Android does it | Unmount, disconnect | Éjecter |
+| Apps and system * | In Disk usage, what Android and each app keep for themselves | Other, system data | Applis et système |
+| Save here * | Put what another app shares in this folder | Import, receive | Enregistrer ici |
+| App lock | Kamiro asks for the phone's fingerprint, face or code | Security, passcode | Verrouillage de l'appli |

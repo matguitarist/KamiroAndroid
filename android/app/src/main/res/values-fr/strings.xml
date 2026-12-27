@@ -132,7 +132,6 @@
     <string name="interrupted_hint">Kamiro a été fermé avant la fin. Ces éléments sont restés à leur place :</string>
     <string name="trash">Corbeille</string>
     <string name="trash_empty">La corbeille est vide</string>
-    <string name="trash_days">Les éléments restent ici pendant 30 jours.</string>
     <string name="trash_from">%1$s · était dans %2$s</string>
     <string name="last_day">Dernier jour</string>
     <string name="empty_trash">Vider la corbeille</string>
@@ -287,6 +286,46 @@
     <string name="why_link">les liens ne peuvent pas être extraits ici</string>
     <string name="problem_extract">Des éléments n’ont pas été extraits</string>
     <string name="problem_zip">Le zip n’a pas été créé</string>
+    <string name="why_read_only">ce lecteur est en lecture seule</string>
+    <string name="why_too_big">le fichier est trop gros pour ce lecteur (4 Go au maximum)</string>
+    <string name="disk_usage">Utilisation du stockage</string>
+    <string name="usage_apps">Applis et système</string>
+    <string name="usage_apps_hint">Ce qu’Android et chaque appli gardent pour eux</string>
+    <string name="usage_used">%1$s utilisés sur %2$s</string>
+    <string name="usage_total">%1$s dans ce dossier</string>
+    <string name="usage_measuring">Mesure en cours…</string>
+    <string name="usage_share">%1$s · %2$s</string>
+    <string name="usage_partial">Android garde une partie de ce dossier fermée aux autres applis : il est donc plus gros en réalité.</string>
+    <string name="usage_open">Voir ce qui le remplit</string>
+    <string name="eject">Éjecter</string>
+    <string name="eject_named">Éjecter %1$s</string>
+    <string name="drive_closed">Android ne laisse pas Kamiro lire ce lecteur.</string>
+    <string name="read_only">Lecture seule</string>
+    <string name="files_section">Fichiers</string>
+    <string name="folders_on_top_hint">Dans les dossiers sans affichage à eux</string>
+    <string name="trash_after">Vider la corbeille après</string>
+    <string name="privacy">Confidentialité</string>
+    <string name="app_lock">Verrouillage de l’appli</string>
+    <string name="app_lock_hint">Demande votre empreinte, votre visage ou votre code au démarrage et après une minute d’absence. Kamiro est aussi masqué dans les applis récentes.</string>
+    <string name="app_lock_none">Choisissez d’abord un verrouillage de l’écran dans les réglages du téléphone.</string>
+    <string name="locked_app">Kamiro est verrouillé</string>
+    <string name="unlock">Déverrouiller</string>
+    <string name="unlock_title">Déverrouiller Kamiro</string>
+    <string name="lock_confirm">Confirmez que c’est vous</string>
+    <string name="choose_file">Choisir un fichier</string>
+    <string name="choose_files">Choisir des fichiers</string>
+    <string name="not_the_kind">Cette appli demande un autre type de fichier.</string>
+    <string name="save_here">Enregistrer ici</string>
+    <string name="save_one">Enregistrer « %1$s » dans</string>
+    <string name="save_nothing">Il n’y a aucun fichier dans ce qui a été partagé.</string>
+    <string name="undo_saved">Annuler l’enregistrement</string>
+    <string name="problem_save">Des fichiers n’ont pas été enregistrés</string>
+    <string name="saved_in">Enregistré dans %1$s</string>
+    <string name="keys_files">Fichiers</string>
+    <string name="key_select">Sélectionner</string>
+    <string name="key_find">Filtrer ce dossier</string>
+    <string name="why_unplugged">le lecteur a été retiré</string>
+    <string name="drive_gone">Ce lecteur n’est plus branché.</string>
     <plurals name="items">
         <item quantity="one">%,d élément</item>
         <item quantity="many">%,d éléments</item>
@@ -461,5 +500,35 @@
         <item quantity="one">%,d élément compressé</item>
         <item quantity="many">%,d éléments compressés</item>
         <item quantity="other">%,d éléments compressés</item>
+    </plurals>
+    <plurals name="save_title">
+        <item quantity="one">Enregistrer %,d fichier dans</item>
+        <item quantity="many">Enregistrer %,d fichiers dans</item>
+        <item quantity="other">Enregistrer %,d fichiers dans</item>
+    </plurals>
+    <plurals name="saving">
+        <item quantity="one">Enregistrement de %,d fichier…</item>
+        <item quantity="many">Enregistrement de %,d fichiers…</item>
+        <item quantity="other">Enregistrement de %,d fichiers…</item>
+    </plurals>
+    <plurals name="said_saved">
+        <item quantity="one">%,d fichier enregistré</item>
+        <item quantity="many">%,d fichiers enregistrés</item>
+        <item quantity="other">%,d fichiers enregistrés</item>
+    </plurals>
+    <plurals name="choose_count">
+        <item quantity="one">Choisir %,d fichier</item>
+        <item quantity="many">Choisir %,d fichiers</item>
+        <item quantity="other">Choisir %,d fichiers</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%,d jour</item>
+        <item quantity="many">%,d jours</item>
+        <item quantity="other">%,d jours</item>
+    </plurals>
+    <plurals name="trash_days">
+        <item quantity="one">Les éléments restent ici pendant %,d jour.</item>
+        <item quantity="many">Les éléments restent ici pendant %,d jours.</item>
+        <item quantity="other">Les éléments restent ici pendant %,d jours.</item>
     </plurals>
 </resources>

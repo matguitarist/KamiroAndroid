@@ -53,3 +53,9 @@ Symptom: back from a zip inside a zip, "1 item extracted" sat on top of Extract 
 Cause: each page with a bar set one shared yes or no. Two pages overlap while one slides away: the one that left said "no bar" after the new one had said "bar".
 Fix: `BottomBars.Take()` counts the pages with a bar.
 Rule: during a page change both pages exist. What they share is counted or keyed, never one flag.
+
+## 2026-12-27 An unfinished copy stayed on a drive pulled out during a move
+Symptom: the drive was back, and a hidden `.Kamiro-copy-…` was still on it. The message said "it didn't work".
+Cause: the copy was noted for removal only when its folder no longer existed. For a moment after a drive leaves, its folder still seems to be there, and reading it gives any error at all.
+Fix: every copy that fails is noted, and forgotten once the drive is back and the copy is gone. The message asks Android which drives are there and names the drive.
+Rule: never tell whether a drive left from one failed file: ask `Drives`. A clean-up is crossed off when it's seen done, not when it was tried.

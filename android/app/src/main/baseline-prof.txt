@@ -1,0 +1,3 @@
+# Android compiles all of Kamiro's own code when it's installed: opening it and its first scroll run at full speed.
+HSPLio/github/matguitarist/kamiro/**->**(**)**
+Lio/github/matguitarist/kamiro/**

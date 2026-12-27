@@ -36,35 +36,64 @@ class FolderSizes(private val now: () -> Long = { System.nanoTime() / 1_000_000 
         size
     }
 
+    /** Something changed at these paths: what holds them is measured again at the next ask. */
+    fun changed(paths: List<String>) {
+        for (path in paths) {
+            var at = path
+            while (at.length > 1) {
+                known.computeIfPresent(at) { _, old -> Known(old.size, Long.MIN_VALUE / 2, 0) }
+                at = at.substringBeforeLast('/')
+            }
+        }
+    }
+
+    /** Goes through the folder once, and remembers each folder inside: looking into one of them next costs nothing. */
     private suspend fun walk(top: Path): FolderSize? {
         val work = currentCoroutineContext()
-        var bytes = 0L
-        var files = 0
-        var folders = 0
-        var partial = false
-        var closed = false
+        class Sum(val since: Long) {
+            var bytes = 0L
+            var files = 0
+            var folders = 0
+            var partial = false
+            fun size() = FolderSize(bytes, files, folders, partial)
+        }
+        val open = ArrayDeque<Sum>()
+        var whole: FolderSize? = null
         Files.walkFileTree(top, object : SimpleFileVisitor<Path>() {
             override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
-                if (dir != top) folders++
+                open.addLast(Sum(now()))
                 return FileVisitResult.CONTINUE
             }
 
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 work.ensureActive()
-                files++
-                if (attrs.isRegularFile) bytes += attrs.size()
+                val sum = open.lastOrNull() ?: return FileVisitResult.CONTINUE
+                sum.files++
+                if (attrs.isRegularFile) sum.bytes += attrs.size()
                 return FileVisitResult.CONTINUE
             }
 
             override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
-                if (file == top) closed = true
-                partial = true
+                open.lastOrNull()?.partial = true
                 return FileVisitResult.CONTINUE
             }
 
-            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult = FileVisitResult.CONTINUE
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                val done = open.removeLast()
+                val holder = open.lastOrNull()
+                if (holder == null) {
+                    whole = done.size()
+                } else {
+                    known[dir.toString()] = Known(done.size(), now(), now() - done.since)
+                    holder.bytes += done.bytes
+                    holder.files += done.files
+                    holder.folders += done.folders + 1
+                    holder.partial = holder.partial || done.partial
+                }
+                return FileVisitResult.CONTINUE
+            }
         })
-        return if (closed) null else FolderSize(bytes, files, folders, partial)
+        return whole
     }
 
     private companion object {

@@ -18,6 +18,10 @@ object Naming {
     fun free(name: String, isFolder: Boolean, taken: (String) -> Boolean): String =
         split(name, isFolder).let { (stem, ext) -> first(stem, "", ext, 1, taken) }
 
+    /** A name another app gives, made harmless: no folder in it, nothing invisible, and not hidden. */
+    fun safe(name: String): String =
+        name.substringAfterLast('/').filterNot(Char::isISOControl).trim().trimStart('.').trim().ifEmpty { "file" }
+
     /** The name and its extension, without the dot. Folders and ".hidden" have none. */
     fun split(name: String, isFolder: Boolean): Pair<String, String> {
         val dot = name.lastIndexOf('.')

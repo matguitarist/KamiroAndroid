@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.files
 
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.channels.FileChannel
@@ -28,7 +29,7 @@ class Stopped : IOException("Stopped")
 class ChangedMeanwhile(path: Path) : IOException("Changed while it was copied: $path")
 
 /** Why something couldn't be done with an item, for a message in the person's words. */
-enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Damaged, Password, Outside, Link, Other }
+enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Damaged, Password, Outside, Link, ReadOnly, TooBig, Unplugged, Other }
 
 data class Failure(val name: String, val reason: Reason)
 
@@ -46,7 +47,11 @@ fun reasonOf(error: Throwable): Reason = when (error) {
         val text = error.message.orEmpty()
         when {
             "ENOSPC" in text || "No space left" in text -> Reason.Full
+            "EROFS" in text || "Read-only file system" in text -> Reason.ReadOnly
+            // FAT32, as many USB drives are, stops at 4 GB.
+            "EFBIG" in text || "File too large" in text -> Reason.TooBig
             "EACCES" in text || "EPERM" in text || "not permitted" in text || "ermission denied" in text -> Reason.Refused
+            error is FileNotFoundException -> Reason.Gone
             else -> Reason.Other
         }
     }

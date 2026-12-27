@@ -14,9 +14,23 @@ import java.util.concurrent.TimeUnit
 data class Trashed(val path: Path, val origin: Path, val since: Long) {
     val name: String get() = path.fileName.toString()
 
-    /** Days before it's deleted: 30 at first, never less than 0. */
-    fun daysLeft(now: Long): Int =
-        (Trash.DAYS - TimeUnit.MILLISECONDS.toDays((now - since).coerceAtLeast(0))).coerceAtLeast(0).toInt()
+    /** Days before it's deleted: all of [days] at first, never less than 0. */
+    fun daysLeft(now: Long, days: Int = Trash.DAYS): Int =
+        (days - TimeUnit.MILLISECONDS.toDays((now - since).coerceAtLeast(0))).coerceAtLeast(0).toInt()
+}
+
+/** Where items go instead of being deleted. */
+interface Bin {
+    fun put(item: Path): Trashed
+    /** Moves the items here, past those that can't be. [each] hears how it went and can stop it by throwing. */
+    fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit)
+    /**
+     * Puts it back where it was, making the missing folders again; beside what took its name meanwhile. Returns its path.
+     * After many, call [tidy] once rather than each time.
+     */
+    fun putBack(item: Trashed, tidy: Boolean = true): Path
+    /** Removes the places nothing is left in. */
+    fun tidy()
 }
 
 /**
@@ -25,19 +39,18 @@ data class Trashed(val path: Path, val origin: Path, val since: Long) {
  * where: written first, so that's never unknown. Each item then costs one change of name. [home] is where an item goes
  * back to if its note is lost.
  */
-class Trash(val folder: Path, private val home: Path, private val disk: Disk = Disk(), private val now: () -> Long = System::currentTimeMillis) {
+class Trash(val folder: Path, val home: Path, private val disk: Disk = Disk(), private val now: () -> Long = System::currentTimeMillis) : Bin {
     private val files = folder.resolve("files")
     private val info = folder.resolve("info")
 
-    fun put(item: Path): Trashed {
+    override fun put(item: Path): Trashed {
         var done: Trashed? = null
         put(listOf(item)) { _, result -> done = result.getOrThrow() }
         return checkNotNull(done)
     }
 
-    /** Moves the items here, past those that can't be. [each] hears how it went and can stop it by throwing. */
     @Synchronized
-    fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) {
+    override fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) {
         for ((parent, group) in items.groupBy { it.parent }) {
             val since = now()
             val id = "$since-${UUID.randomUUID()}"
@@ -92,12 +105,8 @@ class Trash(val folder: Path, private val home: Path, private val disk: Disk = D
         }.sortedByDescending { it.since }
     }
 
-    /**
-     * Puts it back where it was, making the missing folders again; beside what took its name meanwhile. Returns its path.
-     * After many, call [tidy] once rather than each time.
-     */
     @Synchronized
-    fun putBack(item: Trashed, tidy: Boolean = true): Path {
+    override fun putBack(item: Trashed, tidy: Boolean): Path {
         if (!disk.exists(item.path)) throw NoSuchFileException(item.name)
         val parent = item.origin.parent
         if (!disk.exists(parent)) Files.createDirectories(parent)
@@ -115,15 +124,14 @@ class Trash(val folder: Path, private val home: Path, private val disk: Disk = D
         if (tidy) forgetIfEmpty(item.path.parent)
     }
 
-    /** Removes the places nothing is left in. */
     @Synchronized
-    fun tidy() {
+    override fun tidy() {
         if (disk.isFolder(files)) disk.list(files).forEach(::forgetIfEmpty)
     }
 
-    /** Deletes what has been here for more than 30 days. Returns how many items went. */
+    /** Deletes what has been here for more than [days]. Returns how many items went. */
     @Synchronized
-    fun purge(): Int = list().filter { now() - it.since > TimeUnit.DAYS.toMillis(DAYS) }
+    fun purge(days: Int = DAYS): Int = list().filter { now() - it.since > TimeUnit.DAYS.toMillis(days.toLong()) }
         .count { item -> runCatching { delete(item, tidy = false) }.isSuccess }.also { tidy() }
 
     /** Only when nothing is left in it, and the note only after its place. */
@@ -133,6 +141,31 @@ class Trash(val folder: Path, private val home: Path, private val disk: Disk = D
     }
 
     companion object {
-        const val DAYS = 30L
+        const val DAYS = 30
     }
+}
+
+/** The trash of the phone and one on each drive: an item stays on the storage it's on, so trashing it is quick and takes no room. */
+class Trashes(private val main: Trash, private val drives: () -> List<Trash> = { emptyList() }) : Bin {
+    private fun all() = listOf(main) + drives()
+
+    private fun of(path: Path): Trash = all().filter { path.startsWith(it.home) }.maxByOrNull { it.home.nameCount } ?: main
+
+    fun holds(path: Path): Boolean = all().any { path.startsWith(it.folder) }
+
+    override fun put(item: Path): Trashed = of(item).put(item)
+
+    override fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) =
+        items.groupBy(::of).forEach { (trash, group) -> trash.put(group, each) }
+
+    override fun putBack(item: Trashed, tidy: Boolean): Path = of(item.path).putBack(item, tidy)
+
+    override fun tidy() = all().forEach { trash -> runCatching { trash.tidy() } }
+
+    fun delete(item: Trashed, tidy: Boolean = true) = of(item.path).delete(item, tidy)
+
+    /** What's in all of them, the latest first. */
+    fun list(): List<Trashed> = all().flatMap { trash -> runCatching { trash.list() }.getOrDefault(emptyList()) }.sortedByDescending { it.since }
+
+    fun purge(days: Int): Int = all().sumOf { trash -> runCatching { trash.purge(days) }.getOrDefault(0) }
 }

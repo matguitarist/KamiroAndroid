@@ -43,6 +43,8 @@ data class Outcome(
     val stopped: Boolean = false,
     /** Bytes missing, when there wasn't enough room to start: nothing was touched. */
     val missing: Long = 0,
+    /** Unfinished copies that may still be on a drive that was pulled out: to remove when it's back. */
+    val leftovers: List<Path> = emptyList(),
 )
 
 /**
@@ -52,7 +54,7 @@ data class Outcome(
  */
 class Transfer(
     private val disk: Disk,
-    private val trash: Trash,
+    private val trash: Bin,
     private val copyWord: String = "copy",
     private val journal: Journal? = null,
     private val stopped: () -> Boolean = { false },
@@ -61,6 +63,7 @@ class Transfer(
 ) {
     private val changes = mutableListOf<Change>()
     private val failures = mutableListOf<Failure>()
+    private val leftovers = mutableListOf<Path>()
     private var state = Progress()
     private var standing: Choice? = null
 
@@ -93,7 +96,7 @@ class Transfer(
         } finally {
             journal?.end()
         }
-        return Outcome(changes, placed, failures, halted)
+        return Outcome(changes, placed, failures, halted, leftovers = leftovers)
     }
 
     private fun isCopied(item: Path, way: Way, into: Path) = way == Way.Copy || !disk.sameStorage(item, into)
@@ -148,6 +151,7 @@ class Transfer(
 
         // Made only once the new item is ready to take the name.
         var aside: Trashed? = null
+        var hidden: Path? = null
         fun makeWay() {
             if (replacing) aside = trash.put(target)
         }
@@ -158,7 +162,7 @@ class Transfer(
             } else {
                 disk.copyWhole(
                     source, target, lasting = way == Way.Move, stopped,
-                    part = { journal?.part(it) },
+                    part = { hidden = it; journal?.part(it) },
                     copied = { bytes ->
                         state = state.copy(bytesDone = state.bytesDone + bytes)
                         progress(state)
@@ -167,6 +171,8 @@ class Transfer(
                 )
             }
         } catch (error: Exception) {
+            // A drive that's leaving may still answer for a moment: only its return tells whether the copy is gone.
+            if (error !is Stopped) hidden?.let { leftovers.add(it) }
             // Nothing took its name: the item that was there goes back.
             aside?.let { old ->
                 try {

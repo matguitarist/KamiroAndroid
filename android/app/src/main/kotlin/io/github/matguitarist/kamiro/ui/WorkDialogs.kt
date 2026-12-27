@@ -163,6 +163,7 @@ fun ProblemDialog(problem: Problem, onClose: () -> Unit) {
             room -> R.string.problem_room_title
             problem.deed == Deed.Extracted -> R.string.problem_extract
             problem.deed == Deed.Compressed -> R.string.problem_zip
+            problem.deed == Deed.Saved -> R.string.problem_save
             else -> R.string.problem_title
         })) },
         text = {

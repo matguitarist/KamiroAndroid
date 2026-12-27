@@ -35,7 +35,7 @@ import io.github.matguitarist.kamiro.BuildConfig
 import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
 
-/** The theme, the color, the language and the log for now; the rest comes with S-040. */
+/** How Kamiro looks, what it does with files, its lock, its language, and its log. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpenLog: () -> Unit) {
@@ -55,6 +55,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenLog: () -> Unit) {
     ) { insets ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(insets)) {
             AppearanceSettings(look, settings::setAppearance)
+            FileSettings()
             Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle(stringResource(R.string.language)) }
             LanguagePickerRows(language, {
                 language = it

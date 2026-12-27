@@ -9,11 +9,12 @@ A file explorer for the owner's Pixel: Kamiro for Mac's words and habits, the lo
 - `docs/GLOSSARY.md`: one name per thing, in English and French. `docs/research/file-explorers.md`: decisions and measurements. `docs/FIXLOG.md`: past bugs and their rules.
 - Code: `android/app/src/main/kotlin/io/github/matguitarist/kamiro/`
   - `model/`: rules with no Android in them (order, kinds, paths), all unit tested
-  - `data/`: reading folders, Android's file index, watching for changes, storage, settings
+  - `data/`: reading folders, Android's file index, watching for changes, storage, drives, settings
   - `files/`: copying, moving, the trash, zips (`ZipBook` reads, `Unpack`, `Pack`), names and Undo. No Android in it; every way it can fail has a unit test
   - `work/`: `FileWork` runs those for the whole app; `TransferService` keeps a long copy going off screen
   - `system/`: handing files to other apps
-  - `ui/`: screens; `MediaPreview.kt` is the full-screen preview over a list, `ReadScreen.kt` the page for PDFs and texts; `KamiroRoot.kt` has the navigation and its motion
+  - `ui/`: screens; `MediaPreview.kt` is the full-screen preview over a list, `ReadScreen.kt` the page for PDFs and texts; `KamiroRoot.kt` has the navigation and its motion; `Picking.kt` turns the same pages into a file chooser
+  - `SaveActivity` (Share › Kamiro), `PickActivity` (an app asks for a file)
 - AndroidLib gives the language choice, reduced motion, accent-blind search (`:shell`) and the log (`:log`).
 
 ## Build and check (android-verify)
@@ -25,7 +26,7 @@ cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:te
 - `tools/seed-tree.sh` makes the sample folder `Kamiro-seed` on the Pixel 7 Pro (3 to 4 minutes; `remove` takes it away).
 - `tools/seed-media.sh` adds `Media` (one file of each kind) and `5k` (5,000 photos, 2.5 GB: delete it after use) to `Kamiro-seed`, for previews and thumbnails.
 - `tools/snap-android.sh [pages]` takes screenshots (NIGHT, LANG_TAG, SCALE). One run at a time: two at once undo each other's settings.
-- `tools/test-android.py [part…]` uses the test copy with real taps: look, moves, trash, many, share, zips, pins, rename, sending, search, preview, pinch, big (5 GB), browse. All of it takes about 40 minutes: run the parts that changed, one run at a time (two at once break each other). `tour` with SHOTS, LANG_TAG and NIGHT takes pictures of the moving screens. `tools/make_zips.py folder` makes the zips it uses (old names, locked, damaged, a trap). `tools/bench-android.sh` times the ways to read a folder.
+- `tools/test-android.py [part…]` uses the test copy with real taps: look, moves, trash, many, share, zips, pins, rename, sending, usage, saving, keys, settings, spoken, drive (a simulated SD card), search, preview, pinch, big (5 GB), browse. All of it takes about 50 minutes: run the parts that changed, one run at a time (two at once break each other). `tour` with SHOTS, LANG_TAG and NIGHT takes pictures of the moving screens. `tools/make_zips.py folder` makes the zips it uses (old names, locked, damaged, a trap). `tools/bench-android.sh` times the ways to read a folder.
 
 ## Rules
 - Tests and checks never move, rename or delete a real file: a temporary folder on the JVM, `Kamiro-seed` on the phone.

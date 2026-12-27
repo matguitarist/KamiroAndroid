@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -80,20 +81,21 @@ fun FloatingBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
 /** An icon with its word. [spoken] says more when the word is short. */
 @Composable
 fun BarButton(
-    icon: ImageVector, label: String, tag: String, modifier: Modifier = Modifier, spoken: String = label, enabled: Boolean = true, onClick: () -> Unit,
+    icon: ImageVector, label: String, tag: String, modifier: Modifier = Modifier, spoken: String = label, enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit,
 ) {
-    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+    val tint = color.copy(alpha = if (enabled) 1f else 0.38f)
     Surface(
         onClick, modifier.testTag(tag).semantics { contentDescription = spoken }, enabled,
-        shape = MaterialTheme.shapes.large, color = androidx.compose.ui.graphics.Color.Transparent,
+        shape = MaterialTheme.shapes.large, color = Color.Transparent,
     ) {
         Column(
             Modifier.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 8.dp).clearAndSetSemantics { },
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
-            Icon(icon, null, tint = color)
+            Icon(icon, null, tint = tint)
             Spacer(Modifier.size(4.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
 }

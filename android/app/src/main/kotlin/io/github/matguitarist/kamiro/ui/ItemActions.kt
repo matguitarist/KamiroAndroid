@@ -1,28 +1,34 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.files.Reason
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Preview
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.system.OpenFile
 import io.github.matguitarist.kamiro.work.FileWork
@@ -40,7 +46,17 @@ class ItemActions(
     private val work: FileWork,
     private val folder: String?,
     private val onOpenFolder: (path: String, show: String?) -> Unit,
+    private val onRead: (path: String) -> Unit,
+    private val shown: MutableState<String?>,
 ) {
+    /** The picture or video that's open, full screen, over the list. */
+    var previewing by shown
+    /** The one that was tapped, rather than swiped to. */
+    var tapped: String? = null
+        private set
+    val spots = Spots()
+    /** What the Properties sheet is about; empty when it's closed. */
+    var properties by mutableStateOf<List<FileItem>>(emptyList())
     var noApp by mutableStateOf<FileItem?>(null)
     var naming by mutableStateOf<NameRequest?>(null)
     var unshared by mutableStateOf(false)
@@ -48,13 +64,27 @@ class ItemActions(
 
     fun open(item: FileItem, choose: Boolean = false) {
         if (item.isFolder) return onOpenFolder(item.path, null)
+        val preview = if (choose) null else Preview.of(item)
+        if (preview?.isMedia == true) {
+            tapped = item.path
+            previewing = item.path
+            return
+        }
+        if (preview != null) return onRead(item.path)
         scope.launch {
             val type = withContext(Dispatchers.IO) { OpenFile.typeOf(item) }
+            // A file with no extension is known by its first bytes.
+            if (!choose && item.extension.isEmpty() && Preview.ofType(type) != null) return@launch onRead(item.path)
             if (!OpenFile.open(context, item, type, choose)) noApp = item
         }
     }
 
-    fun openAsText(item: FileItem) = OpenFile.open(context, item, OpenFile.TEXT)
+    fun openAsText(item: FileItem) = onRead(item.path)
+
+    fun closePreview() {
+        previewing = null
+        tapped = null
+    }
 
     fun share(items: List<FileItem>, onShared: () -> Unit = {}) {
         scope.launch {
@@ -88,10 +118,14 @@ class ItemActions(
 }
 
 @Composable
-fun rememberItemActions(work: FileWork, folder: String?, onOpenFolder: (path: String, show: String?) -> Unit): ItemActions {
+fun rememberItemActions(
+    work: FileWork, folder: String?, onOpenFolder: (path: String, show: String?) -> Unit, onRead: (path: String) -> Unit,
+): ItemActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    return remember(context, work, folder) { ItemActions(context, scope, work, folder, onOpenFolder) }
+    // The open picture is still open once the phone is turned.
+    val shown = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember(context, work, folder) { ItemActions(context, scope, work, folder, onOpenFolder, onRead, shown) }
 }
 
 /** The dialogs of [actions]. [onRenamed] hears that the selection has a new name. */
@@ -112,6 +146,7 @@ fun ItemDialogs(actions: ItemActions, onRenamed: () -> Unit) {
             onClose = { actions.naming = null },
         )
     }
+    if (actions.properties.isNotEmpty()) PropertiesSheet(actions.properties) { actions.properties = emptyList() }
     if (actions.unshared) {
         AlertDialog(
             onDismissRequest = { actions.unshared = false },
@@ -138,6 +173,7 @@ fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileIt
         onOpenWith = { actions.open(chosen.first(), choose = true); onLeave() },
         onRename = { actions.rename(chosen.first()) },
         onCopyPath = { actions.copyPaths(chosen); onLeave() },
+        onProperties = { actions.properties = chosen },
         onShowInFolder = if (inSearch) ({ actions.showInFolder(chosen.first()); onLeave() }) else null,
     )
 }
@@ -151,4 +187,15 @@ private fun NoAppDialog(onDismiss: () -> Unit, onText: () -> Unit, onShare: () -
         confirmButton = { TextButton(onText, Modifier.testTag("as-text")) { Text(stringResource(R.string.open_as_text)) } },
         dismissButton = { TextButton(onShare) { Text(stringResource(R.string.share)) } },
     )
+}
+
+/** A page's list, with the preview that can open over it. While it's open, only the preview is read out. */
+@Composable
+fun WithPreview(work: FileWork, actions: ItemActions, items: List<FileItem>, content: @Composable (Modifier) -> Unit) {
+    CompositionLocalProvider(LocalSpots provides actions.spots) {
+        Box(Modifier.fillMaxSize()) {
+            content(if (actions.previewing != null) Modifier.clearAndSetSemantics { } else Modifier)
+            MediaPreview(work, actions, items)
+        }
+    }
 }

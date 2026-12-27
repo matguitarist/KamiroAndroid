@@ -13,6 +13,7 @@ junit = "4.13.2"
 [libraries]
 androidlib-shell = { module = "io.github.matguitarist.androidlib:shell", version.ref = "androidlib" }
 androidlib-log = { module = "io.github.matguitarist.androidlib:log", version.ref = "androidlib" }
+androidlib-markdown = { module = "io.github.matguitarist.androidlib:markdown", version.ref = "androidlib" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

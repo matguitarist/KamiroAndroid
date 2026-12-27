@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,54 +34,65 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Kind
 
-/**
- * [count] is how many items a folder holds, once known. [marked] draws the eye to an item someone asked to see, [cut]
- * dims one that waits to be moved. [place] is the folder it's in, where that isn't plain.
- */
+/** "Notes.txt, TXT, 12 KB, yesterday": what TalkBack reads, whichever way the item is shown. */
 @Composable
-fun ItemRow(
-    item: FileItem, count: Int?, marked: Boolean, selected: Boolean, cut: Boolean, selecting: Boolean, onClick: () -> Unit, onSelect: () -> Unit,
-    place: String? = null,
-) {
-    val back by animateColorAsState(
-        if (marked || selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, label = "back",
-    )
-    val date = whenText(item.modified)
-    val amount = when {
-        !item.isFolder -> sizeText(item.size)
-        count != null -> pluralStringResource(R.plurals.items, count, count)
-        else -> null
-    }
-    val spoken = listOfNotNull(item.name, kindText(item), amount, date, place).joinToString()
+private fun spokenText(item: FileItem, state: ItemState, amounts: List<String>, date: String): String =
+    (listOf(item.name, kindText(item)) + amounts + listOfNotNull(date, state.place)).joinToString()
+
+/** How many items a folder holds and what they weigh, or a file's size. */
+@Composable
+private fun amounts(item: FileItem, state: ItemState): List<String> = listOfNotNull(
+    if (item.isFolder) state.count?.let { pluralStringResource(R.plurals.items, it, it) } else null,
+    // An empty folder has said so already.
+    state.size?.takeIf { it > 0 || !item.isFolder }?.let { sizeText(it) },
+)
+
+@Composable
+private fun backOf(state: ItemState) = animateColorAsState(
+    if (state.marked || state.selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, label = "back",
+)
+
+/** A tap, and what TalkBack says and does. The finger's own way to select is in ItemList. */
+@Composable
+private fun Modifier.asItem(spoken: String, state: ItemState, onClick: () -> Unit, onSelect: () -> Unit): Modifier {
     val select = stringResource(R.string.select)
+    return clickable(onClick = onClick)
+        .semantics(mergeDescendants = true) {
+            contentDescription = spoken
+            if (state.selecting) selected = state.selected
+            onLongClick(select) { onSelect(); true }
+        }
+        .testTag("item")
+}
+
+@Composable
+fun ItemRow(item: FileItem, state: ItemState, onClick: () -> Unit, onSelect: () -> Unit) {
+    val back by backOf(state)
+    val date = whenText(item.modified)
+    val amounts = amounts(item, state)
     Row(
         Modifier
             .fillMaxWidth()
             .background(back)
-            .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                contentDescription = spoken
-                if (selecting) this.selected = selected
-                // The finger's own way is in ItemList: this one is for TalkBack.
-                onLongClick(select) { onSelect(); true }
-            }
-            .testTag("item")
+            .asItem(spokenText(item, state, amounts, date), state, onClick, onSelect)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .alpha(if (cut) 0.45f else 1f),
+            .alpha(if (state.cut) 0.45f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) CheckMark() else ItemIcon(item)
+        if (state.selected) CheckMark(Modifier.size(40.dp)) else Thumbnail(item, Modifier.size(40.dp), iconPart = 0.6f)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(
-                listOfNotNull(date, amount, place).joinToString(" · "),
+                (listOf(date) + amounts + listOfNotNull(state.place)).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -89,21 +102,46 @@ fun ItemRow(
     }
 }
 
+/** An item as an icon: its picture and its name. */
 @Composable
-fun CheckMark() {
-    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), Alignment.Center) {
-        Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+fun ItemCell(item: FileItem, state: ItemState, big: Boolean, onClick: () -> Unit, onSelect: () -> Unit) {
+    val back by backOf(state)
+    Column(
+        Modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(back)
+            .asItem(spokenText(item, state, amounts(item, state), whenText(item.modified)), state, onClick, onSelect)
+            .padding(4.dp)
+            .alpha(if (state.cut) 0.45f else 1f),
+    ) {
+        Box {
+            Thumbnail(item, Modifier.fillMaxWidth().aspectRatio(1f), big)
+            if (item.kind == Kind.Video) PlayMark(Modifier.align(Alignment.BottomEnd))
+            if (state.selected) CheckMark(Modifier.padding(6.dp).size(28.dp))
+        }
+        Text(
+            item.name, Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp).clearAndSetSemantics { },
+            style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-fun ItemIcon(item: FileItem, modifier: Modifier = Modifier.size(40.dp)) {
+fun CheckMark(modifier: Modifier) {
+    Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary), Alignment.Center) {
+        Icon(Icons.Outlined.Check, null, Modifier.fillMaxSize(0.6f), tint = MaterialTheme.colorScheme.onPrimary)
+    }
+}
+
+/** What the item is, drawn: [part] of the tile. */
+@Composable
+fun ItemIcon(item: FileItem, modifier: Modifier = Modifier.size(40.dp), part: Float = 0.6f) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier.clip(MaterialTheme.shapes.medium)
             .background(if (item.isFolder) colors.primaryContainer else colors.surfaceContainerHigh),
         Alignment.Center,
     ) {
-        Icon(item.icon, null, Modifier.size(24.dp), tint = if (item.isFolder) colors.onPrimaryContainer else colors.onSurfaceVariant)
+        Icon(item.icon, null, Modifier.fillMaxSize(part), tint = if (item.isFolder) colors.onPrimaryContainer else colors.onSurfaceVariant)
     }
 }

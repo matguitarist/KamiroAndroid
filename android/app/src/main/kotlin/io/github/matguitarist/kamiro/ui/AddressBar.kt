@@ -109,11 +109,12 @@ private fun CrumbRow(crumbs: List<Crumb>, onOpen: (String) -> Unit, onCopy: () -
 }
 
 @Composable
-fun PathMenu(open: Boolean, onClose: () -> Unit, onCopy: () -> Unit, onType: () -> Unit, undo: Pair<String, () -> Unit>? = null) {
+fun PathMenu(open: Boolean, onClose: () -> Unit, onCopy: () -> Unit, onType: () -> Unit, undo: Pair<String, () -> Unit>? = null, onProperties: (() -> Unit)? = null) {
     DropdownMenu(open, onClose, Modifier.tagged()) {
         if (undo != null) DropdownMenuItem({ Text(undo.first) }, { onClose(); undo.second() }, Modifier.testTag("undo"))
         DropdownMenuItem({ Text(stringResource(R.string.copy_path)) }, { onClose(); onCopy() })
         DropdownMenuItem({ Text(stringResource(R.string.go_to_path)) }, { onClose(); onType() }, Modifier.testTag("type-path"))
+        if (onProperties != null) DropdownMenuItem({ Text(stringResource(R.string.properties)) }, { onClose(); onProperties() }, Modifier.testTag("folder-properties"))
     }
 }
 

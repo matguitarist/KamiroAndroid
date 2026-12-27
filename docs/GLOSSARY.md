@@ -12,6 +12,8 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Item | A file or a folder in a list | Entry, node, object | Élément |
 | List * | Rows with the date and size (the Mac's Details view) | Details | Liste |
 | Icons | Grid of thumbnails | Grid, tiles, gallery | Icônes |
+| Thumbnail | A small picture of what's in a file | Preview, cover | Miniature |
+| Usual view * | How a folder is shown until someone changes it | Default view, preset | Affichage habituel |
 | Cut | Mark items to move at the next paste | Move (as a button) | Couper |
 | Copy | Mark items to copy at the next paste | Duplicate | Copier |
 | Paste | Put the waiting items in this folder | Drop, insert | Coller |
@@ -32,7 +34,7 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Search | Find items on the whole phone | Find, query | Recherche |
 | Recent * | Files that arrived or changed in the last 30 days | Latest, new, history | Récents |
 | Show in folder * | Open the folder a result is in, with the item in view | Reveal, locate, go to | Afficher dans le dossier |
-| Preview * | See a file full screen in Kamiro (the Mac's Quick Look) | Viewer, Quick Look | Aperçu |
+| Preview * | See a picture, a video, a PDF or a text in Kamiro (the Mac's Quick Look) | Viewer, Quick Look | Aperçu |
 | Properties | Everything about an item | Info, details | Propriétés |
 | Compress, Extract | Make a zip, open one out | Archive, unpack, unzip | Compresser, Extraire |
 | Disk usage | What takes the room, folder by folder | Analyzer, cleaner | Utilisation du stockage |

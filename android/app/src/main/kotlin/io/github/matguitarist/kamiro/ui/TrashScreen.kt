@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -164,7 +165,7 @@ private fun TrashItemRow(row: TrashRow, selected: Boolean, onToggle: () -> Unit)
             .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) CheckMark() else ItemIcon(row.item)
+        if (selected) CheckMark(Modifier.size(40.dp)) else ItemIcon(row.item)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(row.item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)

@@ -42,9 +42,12 @@ data class SearchQuery(
     val isNarrowed: Boolean get() = groups.isNotEmpty() || since != null || over != null
     val isEmpty: Boolean get() = text.isBlank() && !isNarrowed
 
-    /** The order until another is chosen: the largest first when the size matters, or else the latest. */
+    /** The view until another is chosen: the largest first when the size matters, or else the latest; pictures as icons. */
     val usualView: FolderView
-        get() = FolderView(if (over != null) SortBy.Size else SortBy.Date, foldersOnTop = false, showHidden = true)
+        get() = FolderView(
+            if (over != null) SortBy.Size else SortBy.Date, foldersOnTop = false, showHidden = true,
+            shownAs = if (groups.isNotEmpty() && groups.all { it == KindGroup.Images || it == KindGroup.Videos }) ShownAs.Icons else ShownAs.List,
+        )
 
     /**
      * Words find everything, hidden items too: someone who types a name wants that item. Without words, it's a look

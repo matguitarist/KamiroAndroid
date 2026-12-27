@@ -1,5 +1,11 @@
 # Kamiro for Android fix log
 
+## 2026-12-26 Rows with a thumbnail's machinery made typing slower
+Symptom: with thumbnails in, filtering 10,000 files had frames of 38 to 61 ms, where 0.3 had 24 at worst.
+Cause: every row started the work of loading a picture and noted its place on screen, even a text file's.
+Fix: `Thumbnail` draws the plain icon at once for kinds that never have a picture. 20 ms at worst after it, with the copy compiled in full.
+Rule: measure the optimized copy again after a change to a list's row, on the same scripts as before, compiled the same way.
+
 ## 2026-12-26 Changing only the case of a name failed now and then
 Symptom: "three.txt" to "Three.txt" said the name was already used, about one time in three.
 Cause: the item goes through a temporary name, and just after, Android's cache could still say the new spelling exists.

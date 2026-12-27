@@ -37,13 +37,14 @@ import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.model.FileItem
 import io.github.matguitarist.kamiro.model.Selection
 
-/** "3 selected · 12 MB". A folder's size isn't known without reading it all, so it says none when there's one. */
+/** "3 selected · 12 MB", once the size of each folder among them is known. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionTopBar(chosen: List<FileItem>, onClear: () -> Unit, onAll: () -> Unit) {
+fun SelectionTopBar(chosen: List<FileItem>, sizes: Map<String, Long>, onClear: () -> Unit, onAll: () -> Unit) {
     val count = pluralStringResource(R.plurals.selected, chosen.size, chosen.size)
-    val title = if (chosen.any { it.isFolder }) count
-    else stringResource(R.string.selected_size, count, sizeText(chosen.sumOf { it.size }))
+    val known = chosen.all { !it.isFolder || it.path in sizes }
+    val title = if (!known) count
+    else stringResource(R.string.selected_size, count, sizeText(chosen.sumOf { if (it.isFolder) sizes.getValue(it.path) else it.size }))
     TopAppBar(
         title = {
             Text(title, Modifier.testTag("selected").semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -65,6 +66,7 @@ fun SelectionBar(
     onOpenWith: () -> Unit,
     onRename: () -> Unit,
     onCopyPath: () -> Unit,
+    onProperties: () -> Unit,
     onShowInFolder: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
@@ -93,6 +95,7 @@ fun SelectionBar(
                     if (one != null) Choice(R.string.rename, "rename", onRename)
                     if (one != null && !one.isFolder) Choice(R.string.open_with, "open-with", onOpenWith)
                     Choice(R.string.copy_path, "copy-path", onCopyPath)
+                    Choice(R.string.properties, "properties-of", onProperties)
                 }
             }
         }

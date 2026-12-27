@@ -45,7 +45,7 @@
     <string name="share">Partager…</string>
     <string name="open_as_text">Ouvrir comme texte</string>
     <string name="no_app">Aucune app n’ouvre ce type de fichier.</string>
-    <string name="no_app_hint">S’il contient du texte, vous pouvez le lire dans une app de texte. Vous pouvez aussi l’envoyer à une autre app.</string>
+    <string name="no_app_hint">S’il contient du texte, vous pouvez le lire ici. Vous pouvez aussi l’envoyer à une autre application.</string>
     <string name="language">Langue</string>
     <string name="about">À propos</string>
     <string name="log">Journal</string>
@@ -184,6 +184,44 @@
     <string name="over_100mb">Plus de 100 Mo</string>
     <string name="over_1gb">Plus de 1 Go</string>
     <string name="search">Rechercher</string>
+    <string name="open_with_short">Ouvrir avec</string>
+    <string name="properties">Propriétés</string>
+    <string name="position">%1$,d sur %2$,d</string>
+    <string name="picture_failed">Impossible d’afficher cette image ici.</string>
+    <string name="video_failed">Impossible de lire cette vidéo ici.</string>
+    <string name="play">Lire</string>
+    <string name="pause">Pause</string>
+    <string name="position_in_video">Position dans la vidéo</string>
+    <string name="file_gone">Ce fichier n’est plus là.</string>
+    <string name="file_unreadable">Impossible de lire ce fichier.</string>
+    <string name="pdf_locked">Ce PDF a un mot de passe. Ouvrez-le dans une autre application.</string>
+    <string name="pdf_failed">Impossible de lire ce PDF.</string>
+    <string name="text_cut">Seul le premier Mo est affiché.</string>
+    <string name="shown_list">Liste</string>
+    <string name="shown_icons">Icônes</string>
+    <string name="icon_size">Taille des icônes</string>
+    <string name="view_default">Utiliser pour les autres dossiers</string>
+    <string name="view_forget">Revenir à l’affichage habituel</string>
+    <string name="contents">Contenu</string>
+    <string name="partly_closed">Android garde une partie de ces fichiers inaccessible aux applications. Ils ne sont pas comptés.</string>
+    <string name="pixels">%1$d × %2$d</string>
+    <string name="megapixels">%1$s Mpx</string>
+    <string name="dimensions">Dimensions</string>
+    <string name="duration">Durée</string>
+    <string name="taken">Date de prise de vue</string>
+    <string name="camera">Appareil photo</string>
+    <string name="exposure">Réglages de l’appareil</string>
+    <string name="taken_at">Lieu</string>
+    <string name="song_title">Titre</string>
+    <string name="artist">Artiste</string>
+    <string name="album">Album</string>
+    <string name="app">Application</string>
+    <string name="installed">Sur ce téléphone</string>
+    <string name="package_name">Paquet</string>
+    <string name="mime">Type MIME</string>
+    <string name="sha256">SHA-256</string>
+    <string name="work_out">Calculer</string>
+    <string name="hold_to_copy">Maintenez une valeur pour la copier.</string>
     <plurals name="items">
         <item quantity="one">%,d élément</item>
         <item quantity="many">%,d éléments</item>
@@ -298,5 +336,15 @@
         <item quantity="one">%2$,d sur %1$,d élément</item>
         <item quantity="many">%2$,d sur %1$,d éléments</item>
         <item quantity="other">%2$,d sur %1$,d éléments</item>
+    </plurals>
+    <plurals name="files">
+        <item quantity="one">%,d fichier</item>
+        <item quantity="many">%,d fichiers</item>
+        <item quantity="other">%,d fichiers</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%,d dossier</item>
+        <item quantity="many">%,d dossiers</item>
+        <item quantity="other">%,d dossiers</item>
     </plurals>
 </resources>

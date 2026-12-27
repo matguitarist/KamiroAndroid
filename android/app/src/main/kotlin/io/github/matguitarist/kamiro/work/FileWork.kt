@@ -83,7 +83,7 @@ class TrashRow(val trashed: Trashed, val item: FileItem) {
  * Everything that changes files. It belongs to the app, not to a screen: it goes on whatever is shown. Transfers go one
  * at a time; what's quick (a name, a new folder, the trash, Undo) doesn't wait for them.
  */
-class FileWork(private val app: Context) {
+class FileWork(private val app: Context, private val onMoved: (from: String, to: String) -> Unit) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val turn = Mutex()
     private val disk = Disk()
@@ -330,6 +330,7 @@ class FileWork(private val app: Context) {
             if (!forget(what)) return@job
             val failures = shown(Deed.Undone, 1) { Undo(disk, trash).run(what.changes) }
             scan(what.changes.flatMap(::paths))
+            what.changes.asReversed().forEach { if (it is Change.Moved && !disk.exists(it.to)) onMoved(it.to.toString(), it.from.toString()) }
             if (failures.size < what.changes.size) news.value = Done(Deed.Undone, what.count)
             tell(failures)
         }
@@ -358,6 +359,7 @@ class FileWork(private val app: Context) {
     private fun finish(what: Done, failures: List<Failure> = emptyList(), missing: Long = 0) {
         if (what.changes.isNotEmpty()) {
             remember(what)
+            what.changes.forEach { if (it is Change.Moved) onMoved(it.from.toString(), it.to.toString()) }
             news.value = what
             scan(what.changes.flatMap(::paths))
         }

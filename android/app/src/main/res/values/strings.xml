@@ -46,7 +46,7 @@
     <string name="share">Share…</string>
     <string name="open_as_text">Open as text</string>
     <string name="no_app">No app opens this kind of file.</string>
-    <string name="no_app_hint">If it holds text, you can read it in a text app. You can also send it to another app.</string>
+    <string name="no_app_hint">If it holds text, you can read it here. You can also send it to another app.</string>
     <string name="language">Language</string>
     <string name="about">About</string>
     <string name="log">Log</string>
@@ -185,6 +185,44 @@
     <string name="over_100mb">Over 100 MB</string>
     <string name="over_1gb">Over 1 GB</string>
     <string name="search">Search</string>
+    <string name="open_with_short">Open with</string>
+    <string name="properties">Properties</string>
+    <string name="position">%1$,d of %2$,d</string>
+    <string name="picture_failed">This picture can’t be shown here.</string>
+    <string name="video_failed">This video can’t be played here.</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="position_in_video">Position in the video</string>
+    <string name="file_gone">This file isn’t there anymore.</string>
+    <string name="file_unreadable">This file can’t be read.</string>
+    <string name="pdf_locked">This PDF has a password. Open it in another app.</string>
+    <string name="pdf_failed">This PDF can’t be read.</string>
+    <string name="text_cut">Only the first 1 MB is shown.</string>
+    <string name="shown_list">List</string>
+    <string name="shown_icons">Icons</string>
+    <string name="icon_size">Icon size</string>
+    <string name="view_default">Use for the other folders</string>
+    <string name="view_forget">Go back to the usual view</string>
+    <string name="contents">Contents</string>
+    <string name="partly_closed">Android keeps some of these files closed to apps. They aren’t counted.</string>
+    <string name="pixels">%1$d × %2$d</string>
+    <string name="megapixels">%1$s MP</string>
+    <string name="dimensions">Dimensions</string>
+    <string name="duration">Length</string>
+    <string name="taken">Date taken</string>
+    <string name="camera">Camera</string>
+    <string name="exposure">Camera settings</string>
+    <string name="taken_at">Place</string>
+    <string name="song_title">Title</string>
+    <string name="artist">Artist</string>
+    <string name="album">Album</string>
+    <string name="app">App</string>
+    <string name="installed">On this phone</string>
+    <string name="package_name">Package</string>
+    <string name="mime">MIME type</string>
+    <string name="sha256">SHA-256</string>
+    <string name="work_out">Work out</string>
+    <string name="hold_to_copy">Hold a value to copy it.</string>
     <plurals name="items">
         <item quantity="one">%,d item</item>
         <item quantity="other">%,d items</item>
@@ -276,5 +314,13 @@
     <plurals name="items_done">
         <item quantity="one">%2$,d of %1$,d item</item>
         <item quantity="other">%2$,d of %1$,d items</item>
+    </plurals>
+    <plurals name="files">
+        <item quantity="one">%,d file</item>
+        <item quantity="other">%,d files</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%,d folder</item>
+        <item quantity="other">%,d folders</item>
     </plurals>
 </resources>

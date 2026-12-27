@@ -1,10 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.app.Application
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.outlined.Android
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +14,12 @@ import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.data.FileIndex
 import io.github.matguitarist.kamiro.data.FolderContents
 import io.github.matguitarist.kamiro.data.FolderReader
+import io.github.matguitarist.kamiro.data.FolderSize
 import io.github.matguitarist.kamiro.data.Reloader
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.FileItem
 import io.github.matguitarist.kamiro.model.FolderView
+import io.github.matguitarist.kamiro.model.FolderViews
 import io.github.matguitarist.kamiro.model.NameFilter
 import io.github.matguitarist.kamiro.model.PathInput
 import io.github.matguitarist.kamiro.model.Selection
@@ -34,8 +32,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -72,15 +73,20 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
         }
     private var typed by mutableStateOf<String?>(saved["filter"])
     private val index = FileIndex(app.contentResolver, Storage.home)
-    val view: StateFlow<FolderView> = settings.folderView
+    val view: StateFlow<FolderView> = settings.folderViews.map { it.of(path) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, settings.folderViews.value.of(path))
+    val views: StateFlow<FolderViews> = settings.folderViews
 
     private val contents = MutableStateFlow<FolderContents?>(null)
+    /** What the folders weigh, as the order takes it: all at once, and never while the list moves under a finger. */
+    private val weights = MutableStateFlow(emptyMap<String, Long>())
+    var isMoving by mutableStateOf(false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: StateFlow<FolderState> = combine(contents, view, ::Pair).mapLatest { (contents, view) ->
+    val state: StateFlow<FolderState> = combine(contents, view, weights, ::Triple).mapLatest { (contents, view, weights) ->
         when (contents) {
             null -> FolderState.Loading
-            is FolderContents.Items -> FolderState.Shown(view.arrange(contents.items))
+            is FolderContents.Items -> FolderState.Shown(view.arrange(contents.items, size = { if (it.isFolder) weights[it.path] ?: 0 else it.size }))
             FolderContents.Closed -> FolderState.Closed
             FolderContents.Gone -> FolderState.Gone
         }
@@ -93,13 +99,31 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** How many items each folder on screen holds. */
     val counts = mutableStateMapOf<String, Int>()
 
+    /** What each folder here weighs, as it's measured. */
+    val sizes = mutableStateMapOf<String, Long>()
+    private val measures = (app as KamiroApp).sizes
+
     private val reloader = Reloader { read() }
 
     /** Keeps the list true to the folder, for as long as it's on screen. */
     suspend fun watch() = coroutineScope {
         launch { reloader.run() }
         launch { Storage.changes(path).collect { reloader.changed() } }
+        launch { contents.collectLatest { measure((it as? FolderContents.Items)?.items.orEmpty().filter(FileItem::isFolder)) } }
         reloader.changed()
+    }
+
+    /** For as long as the folder is on screen: leaving it stops the work. */
+    private suspend fun measure(folders: List<FileItem>) {
+        for (folder in folders) measures.of(folder.path)?.let { tell(folder.path, it) }
+        for (folder in folders) measures.measure(folder.path)?.let { tell(folder.path, it) }
+        snapshotFlow { isMoving }.first { !it }
+        weights.value = sizes.toMap()
+    }
+
+    /** What Android keeps closed isn't in the size: rather none than a wrong one. */
+    private fun tell(path: String, size: FolderSize) {
+        if (!size.partial && sizes[path] != size.bytes) sizes[path] = size.bytes
     }
 
     /** Reads the folder now, for a pull on the list. */
@@ -127,7 +151,14 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
         withContext(Dispatchers.IO) { FolderReader.count(folder.path, hidden) }?.let { counts[folder.path] = it }
     }
 
-    fun show(view: FolderView) = settings.setFolderView(view)
+    fun show(view: FolderView) = settings.changeViews { it.with(path, view) }
+
+    fun showOthersLikeThis() = settings.changeViews { it.withDefault(path) }
+
+    fun showLikeOthers() = settings.changeViews { it.without(path) }
+
+    /** The folder, as an item of the one it's in. */
+    suspend fun itself(): FileItem? = withContext(Dispatchers.IO) { FolderReader.item(File(path).toPath()) }
 
     suspend fun follow(text: String): PathTarget = withContext(Dispatchers.IO) {
         val target = PathInput.resolve(text, path, Storage.home)?.let(::File)

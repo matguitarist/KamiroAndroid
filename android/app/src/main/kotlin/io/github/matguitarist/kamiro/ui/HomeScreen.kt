@@ -78,6 +78,7 @@ import io.github.matguitarist.kamiro.data.DefaultPin
 import io.github.matguitarist.kamiro.data.Room
 import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.FileItem
+import io.github.matguitarist.kamiro.model.Kind
 import io.github.matguitarist.kamiro.model.KindGroup
 import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Since
@@ -95,7 +96,8 @@ private val DefaultPin.icon: ImageVector
 @Composable
 fun HomeScreen(
     work: FileWork,
-    onOpenFolder: (String) -> Unit,
+    onOpenFolder: (path: String, show: String?) -> Unit,
+    onRead: (path: String) -> Unit,
     onSearch: (SearchQuery) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -106,7 +108,7 @@ fun HomeScreen(
     var room by remember { mutableStateOf(Storage.room(context)) }
     val trashed by work.trashed.collectAsStateWithLifecycle()
     val recent by model.recent.collectAsStateWithLifecycle()
-    val actions = rememberItemActions(work, null) { path, _ -> onOpenFolder(path) }
+    val actions = rememberItemActions(work, null, onOpenFolder, onRead)
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
     LifecycleResumeEffect(Unit) {
@@ -115,7 +117,9 @@ fun HomeScreen(
         work.refreshTrash()
         onPauseOrDispose { }
     }
+    WithPreview(work, actions, recent) { behind ->
     Scaffold(
+        behind,
         topBar = {
             TopAppBar(
                 title = { Text("Kamiro", Modifier.semantics { heading() }) },
@@ -151,18 +155,19 @@ fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     pins.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { PinTile(it, Modifier.weight(1f)) { onOpenFolder(it.path) } }
+                            pair.forEach { PinTile(it, Modifier.weight(1f)) { onOpenFolder(it.path, null) } }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
             SectionTitle(stringResource(R.string.locations))
-            StorageTile(room) { onOpenFolder(Storage.home) }
+            StorageTile(room) { onOpenFolder(Storage.home, null) }
             Spacer(Modifier.size(8.dp))
             TrashTile(trashed.size, onOpenTrash)
             Spacer(Modifier.size(LocalBars.current.room))
         }
+    }
     }
     ItemDialogs(actions) { }
 }
@@ -199,7 +204,10 @@ private fun RecentRow(items: List<FileItem>, onOpen: (FileItem) -> Unit) {
                 Modifier.width(RECENT).clip(MaterialTheme.shapes.medium).clickable { onOpen(item) }
                     .semantics(mergeDescendants = true) { contentDescription = spoken }.testTag("recent-item"),
             ) {
-                Thumbnail(item, Modifier.size(RECENT))
+                Box {
+                    Thumbnail(item, Modifier.size(RECENT))
+                    if (item.kind == Kind.Video) PlayMark(Modifier.align(Alignment.BottomEnd))
+                }
                 Text(
                     item.name, Modifier.padding(vertical = 4.dp).clearAndSetSemantics { },
                     style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,

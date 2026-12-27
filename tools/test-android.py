@@ -417,7 +417,7 @@ def many():
 def share():
     """Android's share sheet opens; nothing is sent."""
     start(SEED)
-    hold("data.json"); tap("Backup.zip"); tap("share")
+    hold("App.apk"); tap("Backup.zip"); tap("share")
     time.sleep(2)
     check(PKG not in in_front(), f"several files open Android's share sheet: {in_front().split(' u0 ')[-1].strip(' }')}")
     shot("share")
@@ -537,7 +537,7 @@ def search():
     start(SEED, "home")
     tap("open-Videos")
     found = items()
-    check("zanzibar big.mp4" in found and all(n.rsplit(".", 1)[-1] in ("mp4", "mkv", "webm", "mov") for n in found), "Videos shows videos only", found)
+    check("zanzibar big.mp4" in found and all(n.rsplit(".", 1)[-1] in ("mp4", "mkv", "webm", "mov", "avi") for n in found), "Videos shows videos only", found)
     back()
     sh(f"content call --uri content://media --method scan_file --arg '{MOVES}/zanzibar big.mp4'")
     wait("zanzibar big.mp4, MP4")
@@ -557,6 +557,282 @@ def search():
     frames = sh(f"dumpsys gfxinfo {PKG}")
     print("     typing: " + "; ".join(re.findall(r"(?:Total frames rendered|Janky frames|90th percentile|99th percentile): .*", frames)[:4]))
     sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def color(x, y):
+    """The color at a point of the screen."""
+    raw = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap"], capture_output=True).stdout
+    width, height = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    at = len(raw) - width * height * 4 + (y * width + x) * 4
+    return tuple(raw[at:at + 3])
+
+
+def middle_band():
+    """The middle of the screen, to see whether something moves there."""
+    raw = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap"], capture_output=True).stdout
+    return raw[len(raw) * 2 // 5:len(raw) * 3 // 5]
+
+
+def is_red(point):
+    r, g, b = color(*point)
+    return r > 180 and g < 90 and b < 90
+
+
+def size():
+    return tuple(map(int, re.findall(r"\d+", sh("wm size").splitlines()[-1])))
+
+
+def corner(wide, high):
+    """Just inside the top left of a picture shown whole: the samples have a red mark there."""
+    width, height = size()
+    scale = min(width / wide, height / high)
+    return int((width - wide * scale) / 2) + 20, int((height - high * scale) / 2) + 20
+
+
+def twice(point):
+    """Two quick taps: one after the other, the second can come too late."""
+    x, y = point
+    sh(f"(sleep 0.12; input tap {x} {y}) & input tap {x} {y}; wait")
+
+
+def pinch(point, start, end):
+    """Two fingers around a point, from one distance to another (the debug build's Pinch)."""
+    apk = sh(f"pm path --user 0 {PKG}").strip().split(":", 1)[1]
+    said = sh(f"CLASSPATH={apk} app_process / io.github.matguitarist.kamiro.Pinch {point[0]} {point[1]} {start} {end} 2>&1")
+    if "Exception" in said or "Error" in said:
+        fail(f"can't pinch: {said[:300]}")
+    time.sleep(1)
+
+
+def next_page():
+    width, height = size()
+    sh(f"input swipe {width * 4 // 5} {height // 2} {width // 6} {height // 2} 200")
+    time.sleep(1.2)
+
+
+def name_shown():
+    node = find("preview-name")
+    return node and node[0]
+
+
+def preview():
+    """Icons, views, pictures, videos, PDFs, texts and properties. Needs tools/seed-media.sh once."""
+    fresh()
+    shots = f"{MOVES}/Shots"
+    sh(f"mkdir '{shots}'; cd '{SEED}/Media'; cp 'Photo wide.jpg' '{shots}/1.jpg'; cp 'Photo tall.jpg' '{shots}/2.jpg'; cp 'Photo tall.heic' '{shots}/3.heic'; cp Moving.gif '{shots}/4.gif'; cp Huge.jpg '{shots}/5.jpg'; cp Broken.jpg '{shots}/6.jpg'; cp 'Clip wide.mp4' '{shots}/7.mp4'")
+    width, height = size()
+    middle_of = (width // 2, height // 2)
+
+    start(shots)
+    rows = [node for node in screen() if node[2] == "item"]
+    tap("sort"); tap("shown-Icons"); back()
+    cells = [node for node in screen() if node[2] == "item"]
+    check(len(cells) == 7 and cells[1][3][1] == cells[0][3][1] and rows[1][3][1] > rows[0][3][1], "a folder switches to icons, side by side")
+    before = cells[0][3][2] - cells[0][3][0]
+    tap("sort")
+    a, b, c, d = wait("icon-size")[3]
+    sh(f"input tap {c - 30} {(b + d) // 2}")
+    time.sleep(0.5)
+    back()
+    after = next(node for node in screen() if node[2] == "item")[3]
+    check(after[2] - after[0] > before * 1.7, "and they get bigger", f"{before} then {after[2] - after[0]}")
+    start(f"{MOVES}/A")
+    cells = [node for node in screen() if node[2] == "item"]
+    check(cells[1][3][1] > cells[0][3][1], "another folder is still a list")
+    start(MOVES)
+    hold("Shots"); tap("selection-more"); tap("rename")
+    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+    write("Pics")
+    sh("input keyevent KEYCODE_ENTER")
+    wait("Pics")
+    shots = f"{MOVES}/Pics"
+    tap("Pics")
+    cells = [node for node in screen() if node[2] == "item"]
+    check(cells[1][3][1] == cells[0][3][1], "a renamed folder keeps its icons")
+
+    tap("1.jpg")
+    wait("preview-name")
+    check(name_shown() == "1.jpg" and is_red(corner(4000, 3000)), "a tap shows the picture whole, the right way up", color(*corner(4000, 3000)))
+    next_page()
+    check(name_shown() == "2.jpg" and is_red(corner(3000, 4000)), "a swipe shows the next, turned as the camera was held", name_shown())
+    next_page()
+    check(name_shown() == "3.heic" and is_red(corner(3000, 4000)), "HEIC shows, the right way up", name_shown())
+    twice(middle_of)
+    time.sleep(1.5)
+    check(not is_red(corner(3000, 4000)), "two taps come closer")
+    for _ in range(3):
+        sh(f"input swipe {width // 4} {height // 3} {width * 9 // 10} {height * 9 // 10} 300")
+        time.sleep(0.5)
+    time.sleep(1)
+    check(is_red((30, 30 + max(0, int((height - 4000 * width / 3000 * 2.5) / 2)))), "a finger moves around in it, to its corner")
+    shot("zoomed-heic")
+    twice(middle_of)
+    time.sleep(1.5)
+    next_page()
+    one = middle_band()
+    time.sleep(0.7)
+    check(one != middle_band() and name_shown() == "4.gif", "a GIF moves", name_shown())
+    next_page()
+    time.sleep(1.5)
+    check(name_shown() == "5.jpg" and is_red(corner(4000, 3000)), "192 megapixels show", name_shown())
+    twice(middle_of)
+    time.sleep(2.5)
+    shot("zoomed-huge")
+    print("     memory with it zoomed in: " + re.search(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")).group(1) + " kB")
+    twice(middle_of)
+    time.sleep(1.5)
+    next_page()
+    wait("This picture can’t be shown here.")
+    ok("a broken file says so")
+    next_page()
+    check(name_shown() == "7.mp4" and find("play-big"), "a video that's swiped to waits for its button", name_shown())
+    button = middle(find("play"))
+    tap("play-big")
+    time.sleep(4)
+    one = middle_band()
+    check(find("preview-name") is None and one != middle_band(), "and then plays, and its bars leave")
+    # Reading the screen takes two seconds while a video moves: the button is where it was.
+    sh(f"input tap {middle_of[0]} {height // 5}; sleep 0.5; input tap {button[0]} {button[1]}")
+    time.sleep(0.6)
+    where = wait("position")[0]
+    time.sleep(1.2)
+    check(where != "0:00" and wait("position")[0] == where, f"it pauses, at {where}")
+    a, b, c, d = wait("seek")[3]
+    sh(f"input tap {a + (c - a) * 3 // 4} {(b + d) // 2}")
+    time.sleep(1)
+    check(wait("position")[0] in ("0:14", "0:15", "0:16"), "and goes where it's told", wait("position")[0])
+
+    tap("preview-properties")
+    wait("1280 × 720")
+    ok("Properties says a video's size")
+    back()
+    check(name_shown() == "7.mp4", "and leaves the preview open")
+    back()
+    time.sleep(0.5)
+    check(find("preview") is None and "1.jpg" in items(), "Back closes the preview", items())
+
+    tap("2.jpg")
+    wait("preview-name")
+    tap("preview-trash")
+    time.sleep(1.2)
+    check(name_shown() == "3.heic" and "2.jpg" not in names(shots), "Trash shows the next one", name_shown())
+    tap("Undo")
+    time.sleep(1.5)
+    check("2.jpg" in names(shots), "and can be undone", names(shots))
+    sh(f"input swipe {middle_of[0]} {middle_of[1]} {middle_of[0]} {height * 9 // 10} 250")
+    time.sleep(1.2)
+    check(find("preview") is None and "2.jpg" in items(), "a finger down puts it back in its place", items())
+    tap("1.jpg")
+    wait("preview-name")
+    auto, turn = sh("settings get system accelerometer_rotation").strip(), sh("settings get system user_rotation").strip()
+    try:
+        sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
+        time.sleep(2.5)
+        check(name_shown() == "1.jpg", "turning the phone keeps the preview", name_shown())
+    finally:
+        sh(f"settings put system user_rotation {turn}; settings put system accelerometer_rotation {auto}")
+        time.sleep(2)
+    tap("preview-share")
+    time.sleep(1.5)
+    check(PKG not in in_front(), "Share opens Android's sheet")
+
+    start(f"{SEED}/Media")
+    began = time.time()
+    tap("Book.pdf")
+    wait("1 of 300")
+    ok(f"a PDF opens on its first page, {time.time() - began:.1f} s with the taps and the reading of the screen")
+    sh(f"dumpsys gfxinfo {PKG} reset")
+    for _ in range(10):
+        sh(f"input swipe {width // 2} {height * 4 // 5} {width // 2} {height // 5} 100")
+    frames = sh(f"dumpsys gfxinfo {PKG}")
+    print("     PDF: " + "; ".join(re.findall(r"(?:Total frames rendered|Janky frames|90th percentile|99th percentile): .*", frames)[:4]))
+    page = next((text for text, *_ in screen() if text and text.endswith(" of 300")), None)
+    check(page and int(page.split()[0]) > 10, f"and goes on: {page}")
+    back()
+    tap("Locked.pdf")
+    wait("This PDF has a password. Open it in another app.")
+    ok("one with a password says so")
+    back()
+    tap("Latin.txt")
+    wait("Été à Québec, en Latin-1")
+    back()
+    sh(f"input swipe {width // 2} {height * 4 // 5} {width // 2} {height // 5} 300")
+    time.sleep(1)
+    tap("Wide.txt")
+    wait("Été à Québec, en UTF-16")
+    ok("Latin-1 and UTF-16 read right")
+    back()
+    tap("Song with cover.mp3")
+    time.sleep(1.5)
+    check(PKG not in in_front(), "a song opens in another app")
+
+    start(f"{SEED}/Media")
+    hold("Kamiro.apk"); tap("selection-more"); tap("properties-of")
+    wait("io.github.matguitarist.kamiro.test")
+    ok("Properties says an app's package")
+    sh(f"input swipe {width // 2} {height * 4 // 5} {width // 2} {height // 3} 300")
+    tap("sha256")
+    time.sleep(2)
+    sums = [text for text, *_ in screen() if text and re.fullmatch("[0-9a-f]{64}", text)]
+    check(sums == [sh(f"sha256sum '{SEED}/Media/Kamiro.apk'").split()[0]], "SHA-256 is right, once asked", sums)
+    start(f"{SEED}/Media")
+    hold("Book.pdf"); tap("Latin.txt"); tap("selection-more"); tap("properties-of")
+    wait("2 files, 0 folders")
+    ok("several items have a total")
+
+    sh(f"mkdir '{MOVES}/Big' '{MOVES}/Small'; cp '{SEED}/Media/Huge.jpg' '{MOVES}/Big/'; cp '{SEED}/Media/Latin.txt' '{MOVES}/Small/'")
+    start(MOVES)
+    tap("sort"); tap("Size"); back()
+    time.sleep(1)
+    order = items()
+    check(order.index("Big") < order.index("Small"), "folders sort by what they weigh", order)
+    big = find("Big")
+    check("MB" in (big[1] or ""), "and say it", big[1])
+    tap("sort"); tap("view-forget"); back()
+    sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def pinching():
+    """Two fingers on icons, a picture and a PDF. Needs tools/seed-media.sh once."""
+    width, height = size()
+    middle_of = (width // 2, height // 2)
+
+    def across():
+        cells = [node[3] for node in screen() if node[2] == "item"]
+        return sum(1 for cell in cells if cell[1] == cells[0][1])
+
+    start(f"{SEED}/Media", "icons")
+    # The folder remembers the size of the last run: start from the smallest.
+    for _ in range(3):
+        pinch(middle_of, 330, 240)
+    before = across()
+    pinch(middle_of, 240, 330)
+    check(across() == before - 1, "two fingers apart make icons bigger, one step at a time", f"{before} then {across()}")
+    pinch(middle_of, 330, 240)
+    check(across() == before, "and closer make them smaller", across())
+    check(find("Media") and not find("preview") and not find("selected"), "without opening or choosing anything")
+    start(f"{SEED}/Media", "preview-picture")
+    wait("preview-name")
+    pinch(middle_of, 200, 800)
+    shot("pinched-picture")
+    check(not is_red(corner(4000, 3000)) and not find("preview-name"), "they zoom in a picture")
+    pinch(middle_of, 900, 150)
+    check(is_red(corner(4000, 3000)) and find("preview-name"), "and back out")
+    start(f"{SEED}/Media", "preview-pdf")
+    wait("reading")
+    shot("pdf-1")
+    pinch((width // 2, height * 3 // 10), 200, 500)  # where the text is
+    time.sleep(1)
+    shot("pdf-2")
+    one = middle_band()
+    sh(f"input swipe {width * 4 // 5} {height // 2} {width // 5} {height // 2} 300")
+    time.sleep(1)
+    check(one != middle_band(), "a PDF zoomed in moves sideways")
+    shot("pdf-3")
+    pinch(middle_of, 900, 150)
+    time.sleep(1)
+    shot("pdf-4")
+    sh(f"am force-stop {PKG}")
 
 
 def big():
@@ -619,7 +895,7 @@ def main():
     sh(f"rm -rf {SEED}/arrived.txt '{MOVES}' '{TRASH}'")
 
     start(SEED)
-    seen = items()
+    seen = [name for name in items() if name not in ("5k", "Media")]  # tools/seed-media.sh
     check(seen[:5] == ["10k", "Empty", "Folders", "Photos", "Projects"], "folders first, A to Z", seen)
     check(not any(name.startswith(".") for name in seen), "hidden items stay out")
 
@@ -697,7 +973,7 @@ def main():
     wait("No app opens this kind of file.")
     ok("a file no app opens says so")
     back()
-    for name in ("Report.pdf", "Mystery file", "App.apk"):
+    for name in ("App.apk",):
         start(SEED)
         if not find(name):
             sh("input swipe 540 1700 540 700 300")
@@ -748,7 +1024,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "search": search, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -756,6 +1032,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "search", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "search", "preview", "pinch", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

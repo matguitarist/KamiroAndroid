@@ -61,6 +61,8 @@ private const val TRASH = "trash"
 private fun folderRoute(path: String, show: String? = null) =
     "folder?path=${Uri.encode(path)}" + if (show == null) "" else "&show=${Uri.encode(show)}"
 
+private fun readRoute(path: String) = "read?file=${Uri.encode(path)}"
+
 private fun searchRoute(query: SearchQuery) = "search?" + query.saved().entries.joinToString("&") { (key, value) -> "$key=${Uri.encode(value)}" }
 
 /** The page that asks for access while it's off, then the app's screens. */
@@ -114,7 +116,8 @@ private fun Screens(snapshot: Snapshot?) {
             Page {
                 HomeScreen(
                     work,
-                    onOpenFolder = { nav.navigate(folderRoute(it)) },
+                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
+                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
                     onSearch = { nav.navigate(searchRoute(it)) { launchSingleTop = true } },
                     onOpenTrash = { nav.navigate(TRASH) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SETTINGS) { launchSingleTop = true } },
@@ -135,6 +138,7 @@ private fun Screens(snapshot: Snapshot?) {
                     onBack = { nav.popBackStack() },
                     onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
                     onSearch = { nav.navigate(searchRoute(it)) },
+                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
                 )
             }
         }
@@ -145,6 +149,15 @@ private fun Screens(snapshot: Snapshot?) {
             Page {
                 SearchScreen(
                     onBack = { nav.popBackStack() },
+                    onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
+                    onRead = { nav.navigate(readRoute(it)) { launchSingleTop = true } },
+                )
+            }
+        }
+        composable("read?file={file}", arguments = listOf(navArgument("file") { type = NavType.StringType })) { entry ->
+            Page {
+                ReadScreen(
+                    work, checkNotNull(entry.arguments?.getString("file")), onBack = { nav.popBackStack() },
                     onOpenFolder = { path, show -> nav.navigate(folderRoute(path, show)) },
                 )
             }
@@ -186,6 +199,9 @@ private fun Screens(snapshot: Snapshot?) {
             "search-none" -> nav.navigate(searchRoute(SearchQuery("nothing like it")))
             "search-filters" -> nav.navigate(searchRoute(SearchQuery(groups = setOf(KindGroup.Videos, KindGroup.Archives), over = Over.OneMega)))
             "kind-images" -> nav.navigate(searchRoute(SearchQuery(groups = setOf(KindGroup.Images))))
+            "preview-pdf" -> nav.navigate(readRoute("${wanted.path}/Book.pdf"))
+            "preview-text" -> nav.navigate(readRoute("${wanted.path}/Notes.md"))
+            "preview-long" -> nav.navigate(readRoute("${wanted.path}/Long.log"))
             "recent" -> nav.navigate(searchRoute(SearchQuery(since = Since.Month)))
             else -> nav.navigate(folderRoute(wanted.path ?: Storage.home))
         }

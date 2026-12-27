@@ -333,7 +333,8 @@ Depends: S-003
 Acceptance:
 - [live] Photos, videos, PDFs, APKs and album covers have thumbnails, in the list too, loaded only for what's on screen and kept on disk.
 - [live] A folder of 5,000 photos scrolls at 120 Hz on the Pixel 10 Pro XL.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Thumbnails for photos, videos, PDFs, APKs and album covers, in lists, icons, search and Home, kept in the app's cache (300 MB at most). Four sizes, by pinch or by a slider in Sort and view. On the Pixel 7 Pro (120 Hz, optimized copy), a folder of 5,000 photos of 12 megapixels scrolls with 1.2% late frames while its thumbnails are made, 0.4% after. Not measured on the Pixel 10 Pro XL.
 
 ### S-026 Remember each folder's view
 As the user, each folder keeps its own view, order and size, and I can make one the default.
@@ -342,7 +343,8 @@ Depends: S-008, S-025
 Acceptance:
 - [unit] Saved per folder with a default for the rest; Pictures starts as icons, others as a list.
 - [unit] A folder renamed or moved in Kamiro keeps its view.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Sort and view changes only the folder it's opened in; "Use for the other folders" makes it the default, "Go back to the usual view" undoes it. Folders under DCIM, Pictures and Movies start as icons, the latest first. Hidden files stay one choice for every folder. Searches for images or videos show icons too.
 
 ### S-027 Preview pictures and videos
 As the user, I tap a picture or a video, see it full screen, and swipe to the next one in the folder.
@@ -352,7 +354,8 @@ Acceptance:
 - [live] Pinch, double-tap and swipe down to close; the picture grows from its row and goes back to it.
 - [live] Share, Open with, Properties and Move to trash work from the preview; trashing shows the next one.
 - [live] HEIC, WebP, GIF and very large pictures show without running out of memory.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Up to its own pixels and twice that: once the fingers are still, the part in view is read again from the file (`PictureDetail`). A picture of 192 megapixels: 380 to 420 MB for the whole app, debug copy. Videos play with Android's own player: the one that was tapped starts at once, one that's swiped to waits. What Android can't show (SVG, TIFF, some AVI) says so or opens in another app.
 
 ### S-028 Preview PDFs and text
 As the user, I read a PDF, a Markdown or a text file without leaving Kamiro.
@@ -362,7 +365,8 @@ Acceptance:
 - [live] A 300-page PDF opens on its first page at once and scrolls smoothly.
 - [unit] Text over 1 MB shows its start and says so; UTF-8, UTF-16 and Latin-1 read right.
 - [snap] Markdown is laid out with AndroidLib's `:markdown`.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: A page of its own, not in the row of pictures. PDFs zoom to four times; pages are drawn at 2,400 pixels wide at most. A PDF with a password opens in another app. Markdown over 200,000 letters is shown as it's written. "Open as text" reads any file here.
 
 ### S-029 Open Properties
 As the user, I see everything about an item: where, size, dates, kind, and what's special to a photo, a song or an APK.
@@ -371,7 +375,8 @@ Depends: S-010
 Acceptance:
 - [unit] For a photo its size in pixels, camera and date taken; for an APK its app, version and package; for several items their total.
 - [live] Holding a value copies it; SHA-256 is worked out only when asked.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: From a selection's menu, a folder's menu, a preview or the reading page. Also a video's length and size, a song's title, artist and album, and the version of an app already on the phone. Seen, not timed by a script: holding a value.
 
 ### S-030 See folder sizes
 As the user, folders show their size too, worked out in the background.
@@ -380,7 +385,8 @@ Depends: S-003
 Acceptance:
 - [unit] Links aren't followed; leaving the folder stops the work; a folder that keeps changing is measured again only after ten times what the last measure took.
 - [live] Sorting by size reorders once the sizes are in, without the list jumping under my finger.
-Status: todo
+Status: built 2026-12-26, waits on the owner's look
+Built: Measured one folder after the other, for as long as the folder is on screen (`FolderSizes`). One that Android keeps partly closed shows no size rather than a wrong one. The new order waits until the list is still: the code does it, no script checks it.
 
 ## M5 Archives and order (0.5.0)
 

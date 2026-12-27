@@ -101,7 +101,9 @@ private val Over.label: Int
 /** The whole phone: by name, kind, date and size. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onBack: () -> Unit, onOpenFolder: (path: String, show: String?) -> Unit, model: SearchViewModel = viewModel()) {
+fun SearchScreen(
+    onBack: () -> Unit, onOpenFolder: (path: String, show: String?) -> Unit, onRead: (path: String) -> Unit, model: SearchViewModel = viewModel(),
+) {
     val work = model.work
     val results by model.results.collectAsStateWithLifecycle()
     val waiting by work.waiting.collectAsStateWithLifecycle()
@@ -110,7 +112,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenFolder: (path: String, show: String?)
     val selection = remember(model.selection, items) { model.selection.within(items) }
     val chosen = remember(selection, items) { selection.items(items) }
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
-    val actions = rememberItemActions(work, null, onOpenFolder)
+    val actions = rememberItemActions(work, null, onOpenFolder, onRead)
     val keyboard = LocalSoftwareKeyboardController.current
     val storage = stringResource(R.string.internal_storage)
     fun leave() { model.selection = Selection() }
@@ -119,10 +121,17 @@ fun SearchScreen(onBack: () -> Unit, onOpenFolder: (path: String, show: String?)
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
 
+    val locale = LocalConfiguration.current.locales[0]
+    val today = LocalDate.now()
+    val named = stringResource(R.string.today) to stringResource(R.string.yesterday)
+    val titles = remember(results.periods, locale, today) { results.periods.mapValues { (_, period) -> periodText(period, today, named, locale) } }
+
+    WithPreview(work, actions, items) { behind ->
     Scaffold(
+        behind,
         topBar = {
             Column {
-                if (!selection.isEmpty) SelectionTopBar(chosen, ::leave) { model.selection = selection.all(items) }
+                if (!selection.isEmpty) SelectionTopBar(chosen, emptyMap(), ::leave) { model.selection = selection.all(items) }
                 else TopAppBar(
                     title = {
                         SearchField(model.query.text, stringResource(R.string.search), focus = model.query.isEmpty) {
@@ -149,14 +158,16 @@ fun SearchScreen(onBack: () -> Unit, onOpenFolder: (path: String, show: String?)
                 when {
                     results.query.isEmpty -> Message(Icons.Outlined.Search, stringResource(R.string.search_start))
                     items.isNotEmpty() -> ItemList(
-                        items, emptyMap(), hidden = true, selection, cut, LocalBars.current.room,
+                        items, model.view, emptyMap(), emptyMap(), selection, cut, LocalBars.current.room,
                         show = null, onShown = {},
                         onOpen = { actions.open(it) },
                         onSelect = { keyboard?.hide(); model.selection = it },
                         onCount = {},
-                        question = "${results.query} ${model.view}",
+                        onIconSize = { model.show(model.view.copy(iconSize = it)) },
+                        follow = actions.previewing,
+                        question = "${results.query} ${model.view.sortBy} ${model.view.reversed}",
                         place = { item -> placeOf(item.path, storage) },
-                        header = { at -> results.periods[at]?.let { PeriodTitle(it) } },
+                        titles = titles,
                     )
                     results.complete -> Message(Icons.Outlined.SearchOff, stringResource(R.string.search_none)) {
                         if (model.query.isNarrowed && model.query.text.isNotBlank()) {
@@ -169,6 +180,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenFolder: (path: String, show: String?)
             }
             if (!selection.isEmpty) ChosenBar(work, actions, chosen, ::leave, inSearch = true)
         }
+    }
     }
 
     if (sorting) ViewSheet(model.view, model::show, folders = false) { sorting = false }
@@ -193,19 +205,14 @@ private fun Looking(busy: Boolean) {
     Box(Modifier.fillMaxWidth().height(4.dp)) { if (late) LinearProgressIndicator(Modifier.fillMaxWidth()) }
 }
 
-@Composable
-private fun PeriodTitle(period: Period) {
-    val locale = LocalConfiguration.current.locales[0]
-    val today = LocalDate.now()
-    val text = when (period) {
-        is Period.Day -> when (period.date) {
-            today -> stringResource(R.string.today)
-            today.minusDays(1) -> stringResource(R.string.yesterday)
-            else -> dateText(period.date, "EEEEMMMMd", locale)
-        }
-        is Period.Month -> dateText(period.month.atDay(1), if (period.month.year == today.year) "LLLL" else "LLLLyyyy", locale)
+/** "Today", "Friday, December 25", "November", "March 2025". */
+private fun periodText(period: Period, today: LocalDate, named: Pair<String, String>, locale: Locale): String = when (period) {
+    is Period.Day -> when (period.date) {
+        today -> named.first
+        today.minusDays(1) -> named.second
+        else -> dateText(period.date, "EEEEMMMMd", locale)
     }
-    Box(Modifier.padding(horizontal = 16.dp)) { SectionTitle(text) }
+    is Period.Month -> dateText(period.month.atDay(1), if (period.month.year == today.year) "LLLL" else "LLLLyyyy", locale)
 }
 
 private fun dateText(date: LocalDate, parts: String, locale: Locale): String =

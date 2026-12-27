@@ -1,7 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
 import android.app.Application
-import androidx.compose.material.icons.outlined.Android
 import androidx.lifecycle.AndroidViewModel
 import io.github.matguitarist.kamiro.data.FileIndex
 import io.github.matguitarist.kamiro.data.Reloader

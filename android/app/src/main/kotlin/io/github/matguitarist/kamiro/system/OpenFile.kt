@@ -19,7 +19,7 @@ import java.io.IOException
 /** Hands files to other apps. */
 object OpenFile {
     const val TEXT = "text/plain"
-    private const val UNKNOWN = "application/octet-stream"
+    const val UNKNOWN = "application/octet-stream"
 
     /** The MIME type, from the extension, or from the first bytes when there is none. Reads the file: not on the main thread. */
     fun typeOf(item: FileItem): String {

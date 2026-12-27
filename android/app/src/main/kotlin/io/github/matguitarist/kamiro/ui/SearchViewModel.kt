@@ -71,7 +71,7 @@ class SearchViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val results: StateFlow<Results> = combine(
-        files.found, snapshotFlow { query to view }, settings.folderView.map { it.showHidden }.distinctUntilChanged(), ::Triple,
+        files.found, snapshotFlow { query to view }, settings.folderViews.map { it.showHidden }.distinctUntilChanged(), ::Triple,
     ).mapLatest { (found, asked, hidden) -> find(found, asked.first, asked.second, hidden) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Results(query))

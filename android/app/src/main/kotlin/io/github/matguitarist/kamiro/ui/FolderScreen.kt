@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -65,6 +64,7 @@ import io.github.matguitarist.kamiro.files.Way
 import io.github.matguitarist.kamiro.model.Crumbs
 import io.github.matguitarist.kamiro.model.SearchQuery
 import io.github.matguitarist.kamiro.model.Selection
+import io.github.matguitarist.kamiro.model.ShownAs
 import io.github.matguitarist.kamiro.model.StorageRoot
 import io.github.matguitarist.kamiro.system.OpenFile
 import kotlinx.coroutines.delay
@@ -79,12 +79,15 @@ fun FolderScreen(
     onBack: () -> Unit,
     onOpenFolder: (path: String, show: String?) -> Unit,
     onSearch: (SearchQuery) -> Unit,
+    onRead: (path: String) -> Unit,
     model: FolderViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by model.state.collectAsStateWithLifecycle()
-    val view by model.view.collectAsStateWithLifecycle()
+    val views by model.views.collectAsStateWithLifecycle()
+    val chosenView by model.view.collectAsStateWithLifecycle()
+    val view = if (page == "icons") chosenView.copy(shownAs = ShownAs.Icons) else chosenView
     var sorting by rememberSaveable { mutableStateOf(page == "browse-sort") }
     var typing by rememberSaveable { mutableStateOf(page == "address-edit") }
     var pathMenu by remember { mutableStateOf(false) }
@@ -101,12 +104,19 @@ fun FolderScreen(
     val chosen = remember(selection, items) { selection.items(items) }
     val cut = remember(waiting) { waiting.filter { it.way == Way.Move }.mapTo(HashSet()) { it.path } }
     val bars = LocalBars.current
-    val actions = rememberItemActions(work, model.path, onOpenFolder)
+    val actions = rememberItemActions(work, model.path, onOpenFolder, onRead)
     val filter = model.filter
     fun leave() { model.selection = Selection() }
     BackHandler(filter != null) { model.filter = null }
     BackHandler(!selection.isEmpty) { leave() }
-    LaunchedEffect(Unit) { if (page == "browse-filter") model.filter = "no" }
+    LaunchedEffect(Unit) {
+        when (page) {
+            "browse-filter" -> model.filter = "no"
+            "preview-picture" -> actions.previewing = "${model.path}/Photo wide.jpg"
+            "preview-video" -> actions.previewing = "${model.path}/Clip wide.mp4"
+        }
+    }
+    if (page == "properties") LaunchedEffect(items.isEmpty()) { actions.properties = items.filter { it.name == "Photo wide.jpg" } }
 
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
@@ -114,10 +124,12 @@ fun FolderScreen(
     val storageName = stringResource(R.string.internal_storage)
     val crumbs = remember(model.path, storageName) { Crumbs.of(model.path, listOf(StorageRoot(Storage.home, storageName))) }
 
+    WithPreview(work, actions, items) { behind ->
     Scaffold(
+        behind,
         topBar = {
             Column {
-                if (!selection.isEmpty) SelectionTopBar(chosen, ::leave) { model.selection = selection.all(items) }
+                if (!selection.isEmpty) SelectionTopBar(chosen, model.sizes, ::leave) { model.selection = selection.all(items) }
                 else if (filter != null) TopAppBar(
                     title = { SearchField(filter, stringResource(R.string.filter_hint), focus = true) { model.filter = it } },
                     navigationIcon = {
@@ -152,6 +164,7 @@ fun FolderScreen(
                             PathMenu(
                                 pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true },
                                 undoable?.let { done -> stringResource(done.deed.undoLabel) to { work.undo(done) } },
+                                onProperties = { scope.launch { model.itself()?.let { actions.properties = listOf(it) } } },
                             )
                         }
                     },
@@ -208,13 +221,16 @@ fun FolderScreen(
                         else Message(Icons.Outlined.SearchOff, stringResource(R.string.filter_none))
                     } else {
                         ItemList(
-                            now.items, model.counts, view.showHidden, selection, cut, bars.room,
+                            now.items, view, model.counts, model.sizes, selection, cut, bars.room,
                             show = reveal?.takeIf { it.substringBeforeLast('/') == model.path } ?: show,
                             onShown = work::revealed,
                             onOpen = { actions.open(it) },
                             onSelect = { keyboard?.hide(); model.selection = it },
                             onCount = { model.count(it, view.showHidden) },
+                            onIconSize = { model.show(view.copy(iconSize = it)) },
+                            follow = actions.previewing,
                             question = now.filter,
+                            onMoving = { model.isMoving = it },
                         )
                     }
             }
@@ -222,14 +238,22 @@ fun FolderScreen(
         if (!selection.isEmpty) ChosenBar(work, actions, chosen, ::leave)
         }
     }
+    }
 
-    if (sorting) ViewSheet(view, model::show) { sorting = false }
+    if (sorting) {
+        val alone = model.path in views.own
+        ViewSheet(
+            view, model::show,
+            onDefault = model::showOthersLikeThis.takeIf { view.saved() != views.default.saved() },
+            onForget = model::showLikeOthers.takeIf { alone && views.without(model.path).of(model.path) != view },
+        ) { sorting = false }
+    }
     ItemDialogs(actions, ::leave)
 }
 
 /** Nothing for half a second, then a spinner: most folders answer sooner. */
 @Composable
-private fun Waiting() {
+fun Waiting() {
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(500)

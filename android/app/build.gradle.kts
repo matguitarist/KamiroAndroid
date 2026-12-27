@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.matguitarist.kamiro"
         minSdk = 33
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         // The release's name; debug and test copies set their own below.
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
@@ -67,6 +67,7 @@ android {
 dependencies {
     implementation(libs.androidlib.shell)
     implementation(libs.androidlib.log)
+    implementation(libs.androidlib.markdown)
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

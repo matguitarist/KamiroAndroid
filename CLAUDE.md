@@ -23,6 +23,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/
 cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:testDebugUnitTest
 ```
 - Packages: `io.github.matguitarist.kamiro` (release), `.debug`, `.test`. The `daily` build type is a `.test` built like a release: judge speed on it, never on debug (debug drops frames that daily doesn't).
+- Release (android-release): `:app:assembleRelease`, signed through `android/keystore.properties` (git-ignored) with `~/Library/Developer/Kamiro/kamiro-release.jks`. The key's certificate is in `~/Desktop/Key/README.md`: check it before every install. Shipped APKs stay in `~/Library/Developer/Kamiro/ship/<version>/`.
 - `tools/seed-tree.sh` makes the sample folder `Kamiro-seed` on the Pixel 7 Pro (3 to 4 minutes; `remove` takes it away).
 - `tools/seed-media.sh` adds `Media` (one file of each kind) and `5k` (5,000 photos, 2.5 GB: delete it after use) to `Kamiro-seed`, for previews and thumbnails.
 - `tools/snap-android.sh [pages]` takes screenshots (NIGHT, LANG_TAG, SCALE). One run at a time: two at once undo each other's settings.

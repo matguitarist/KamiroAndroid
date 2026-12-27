@@ -529,7 +529,7 @@ Depends: S-013, S-017, S-018, S-020, S-028, S-033, S-041, S-042, S-043
 Acceptance:
 - [live] Signed with its own release key, copied to `~/Desktop/Key/android/`, installed with `android-release`.
 - [manual] Seven days as my only file explorer, without opening Solid Explorer once.
-Status: todo
+Status: signed and installed on the Pixel 10 Pro XL 2026-12-27; the seven days are the owner's
 
 ## M7 Server and wide screens (1.1.0)
 

@@ -28,16 +28,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.androidlib.shell.AppLanguage
 import io.github.matguitarist.androidlib.shell.LanguagePickerRows
 import io.github.matguitarist.kamiro.BuildConfig
+import io.github.matguitarist.kamiro.KamiroApp
 import io.github.matguitarist.kamiro.R
 
-/** The language and the log for now; the rest comes with S-040. */
+/** The theme, the color, the language and the log for now; the rest comes with S-040. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpenLog: () -> Unit) {
     val context = LocalContext.current
+    val settings = (context.applicationContext as KamiroApp).settings
+    val look by settings.appearance.collectAsStateWithLifecycle()
     var language by remember { mutableStateOf(AppLanguage.current(context)) }
     Scaffold(
         topBar = {
@@ -50,6 +54,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenLog: () -> Unit) {
         },
     ) { insets ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(insets)) {
+            AppearanceSettings(look, settings::setAppearance)
             Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle(stringResource(R.string.language)) }
             LanguagePickerRows(language, {
                 language = it

@@ -129,6 +129,51 @@ def folder_log():
     return [line for line in adb("logcat", "-d", "-v", "epoch", "-s", "Kamiro").splitlines() if "items in" in line]
 
 
+def background():
+    """How light the page's background is, 0 to 255."""
+    raw = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap"], capture_output=True).stdout
+    wide, high = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    at = 16 + (high // 2 * wide + 8) * 4
+    return sum(raw[at:at + 3]) // 3
+
+
+def launch():
+    sh(f"am force-stop {PKG}")
+    sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER}")
+    time.sleep(1.5)
+
+
+def look():
+    """The theme and the color. Puts back the phone's own dark mode, and System and Wallpaper in the test copy."""
+    phone = "yes" if "yes" in sh("cmd uimode night") else "no"
+    try:
+        sh("cmd uimode night no")
+        launch()
+        tap("Settings"); tap("Dark")
+        time.sleep(1)
+        check(background() < 60, "Dark turns Kamiro dark on a light phone", background())
+        tap("accent-Green")
+        wait("Green")
+        launch()
+        check(background() < 60, "and stays after a restart", background())
+        tap("Settings")
+        wait("Green")
+        ok("the color stays too")
+        sh("cmd uimode night yes")
+        tap("Light")
+        time.sleep(1)
+        check(background() > 200, "Light stays light on a dark phone", background())
+        tap("theme-System")
+        time.sleep(1)
+        check(background() < 60, "System follows the phone when it's dark", background())
+        sh("cmd uimode night no")
+        time.sleep(1.5)
+        check(background() > 200, "and when it's light", background())
+        tap("accent-Wallpaper")
+    finally:
+        sh(f"cmd uimode night {phone}")
+
+
 def main():
     sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
     sh(f"cmd locale set-app-locales {PKG} --locales en")
@@ -268,4 +313,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # A part by its name (look), or everything.
+    parts = {"look": look}
+    if len(sys.argv) > 1:
+        sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
+        sh(f"cmd locale set-app-locales {PKG} --locales en")
+        for name in sys.argv[1:]:
+            parts[name]()
+        print(f"{passed} passed")
+    else:
+        look()
+        main()

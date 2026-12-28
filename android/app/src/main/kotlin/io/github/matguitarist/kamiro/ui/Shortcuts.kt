@@ -52,8 +52,10 @@ val LocalShortcuts = staticCompositionLocalOf { Shortcuts() }
 fun OnShortcut(act: (Shortcut) -> Boolean) {
     val shortcuts = LocalShortcuts.current
     val now by rememberUpdatedState(act)
-    LifecycleResumeEffect(shortcuts) {
-        val page: (Shortcut) -> Boolean = { now(it) }
+    val half = LocalHalf.current
+    LifecycleResumeEffect(shortcuts, half) {
+        // Of two folders side by side, the one in use.
+        val page: (Shortcut) -> Boolean = { half?.isActive != false && now(it) }
         shortcuts.add(page)
         onPauseOrDispose { shortcuts.remove(page) }
     }

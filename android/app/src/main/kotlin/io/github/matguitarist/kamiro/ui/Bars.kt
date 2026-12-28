@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,9 +113,12 @@ fun BarButton(
     }
 }
 
-/** What was cut or copied, following from folder to folder. [onPaste] is null where nothing can be pasted. */
+/** A place to paste in. */
+class PasteChoice(@param:StringRes val text: Int, val tag: String, val act: () -> Unit)
+
+/** What was cut or copied, following from folder to folder. [pastes] are the folders on screen; none where nothing can be pasted. */
 @Composable
-fun PasteBar(waiting: List<Load>, busy: Boolean, onPaste: (() -> Unit)?, onList: () -> Unit, onEmpty: () -> Unit) {
+fun PasteBar(waiting: List<Load>, busy: Boolean, pastes: List<PasteChoice>, onList: () -> Unit, onEmpty: () -> Unit) {
     FloatingBar(Modifier.testTag("paste-bar")) {
         Row(Modifier.padding(start = 4.dp, end = 12.dp).heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onEmpty, Modifier.testTag("empty-waiting")) { Icon(Icons.Outlined.Close, stringResource(R.string.empty_waiting)) }
@@ -126,18 +130,22 @@ fun PasteBar(waiting: List<Load>, busy: Boolean, onPaste: (() -> Unit)?, onList:
                     else -> R.plurals.waiting
                 }
                 Text(pluralStringResource(text, count, count), style = MaterialTheme.typography.titleSmall)
-                if (onPaste == null) {
+                if (pastes.isEmpty()) {
                     Text(
                         stringResource(R.string.paste_elsewhere), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            if (onPaste != null) {
-                Button(onPaste, Modifier.testTag("paste"), enabled = !busy) {
-                    Icon(Icons.Outlined.ContentPaste, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.paste))
+            pastes.forEach { choice ->
+                Spacer(Modifier.width(8.dp))
+                Button(choice.act, Modifier.testTag(choice.tag), enabled = !busy) {
+                    // With two, their words say more than the same icon twice.
+                    if (pastes.size == 1) {
+                        Icon(Icons.Outlined.ContentPaste, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(stringResource(choice.text), maxLines = 1)
                 }
             }
         }

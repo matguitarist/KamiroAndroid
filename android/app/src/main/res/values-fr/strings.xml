@@ -59,6 +59,8 @@
     <string name="cut">Couper</string>
     <string name="copy">Copier</string>
     <string name="paste">Coller</string>
+    <string name="paste_left">Coller à gauche</string>
+    <string name="paste_right">Coller à droite</string>
     <string name="trash_short">Corbeille</string>
     <string name="move_to_trash">Placer dans la corbeille</string>
     <string name="select">Sélectionner</string>
@@ -525,6 +527,16 @@
         <item quantity="one">%,d jour</item>
         <item quantity="many">%,d jours</item>
         <item quantity="other">%,d jours</item>
+    </plurals>
+    <plurals name="carry_move">
+        <item quantity="one">Déplacer %1$,d élément vers %2$s</item>
+        <item quantity="many">Déplacer %1$,d éléments vers %2$s</item>
+        <item quantity="other">Déplacer %1$,d éléments vers %2$s</item>
+    </plurals>
+    <plurals name="carry_copy">
+        <item quantity="one">Copier %1$,d élément vers %2$s</item>
+        <item quantity="many">Copier %1$,d éléments vers %2$s</item>
+        <item quantity="other">Copier %1$,d éléments vers %2$s</item>
     </plurals>
     <plurals name="trash_days">
         <item quantity="one">Les éléments restent ici pendant %,d jour.</item>

@@ -48,4 +48,5 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Eject | Make a drive safe to pull out; Android does it | Unmount, disconnect | Éjecter |
 | Apps and system * | In Disk usage, what Android and each app keep for themselves | Other, system data | Applis et système |
 | Save here * | Put what another app shares in this folder | Import, receive | Enregistrer ici |
+| Left, right * | The two folders side by side, on a phone on its side or a tablet | Pane, panel, split view | Gauche, droite |
 | App lock | Kamiro asks for the phone's fingerprint, face or code | Security, passcode | Verrouillage de l'appli |

@@ -60,6 +60,8 @@
     <string name="cut">Cut</string>
     <string name="copy">Copy</string>
     <string name="paste">Paste</string>
+    <string name="paste_left">Paste on the left</string>
+    <string name="paste_right">Paste on the right</string>
     <string name="trash_short">Trash</string>
     <string name="move_to_trash">Move to trash</string>
     <string name="select">Select</string>
@@ -486,6 +488,14 @@
     <plurals name="days">
         <item quantity="one">%,d day</item>
         <item quantity="other">%,d days</item>
+    </plurals>
+    <plurals name="carry_move">
+        <item quantity="one">Move %1$,d item to %2$s</item>
+        <item quantity="other">Move %1$,d items to %2$s</item>
+    </plurals>
+    <plurals name="carry_copy">
+        <item quantity="one">Copy %1$,d item to %2$s</item>
+        <item quantity="other">Copy %1$,d items to %2$s</item>
     </plurals>
     <plurals name="trash_days">
         <item quantity="one">Items stay here for %,d day.</item>

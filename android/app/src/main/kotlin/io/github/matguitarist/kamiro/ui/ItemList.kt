@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +48,7 @@ import io.github.matguitarist.kamiro.model.FolderView
 import io.github.matguitarist.kamiro.model.IconSize
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.model.ShownAs
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -139,6 +144,12 @@ fun ItemList(
             }
         }
     }
+    val half = LocalHalf.current
+    if (half != null) DisposableEffect(half, list) {
+        val folderAt = { point: Offset -> drag.folderAt(list, point) }
+        half.sides.addRows(half.side, folderAt)
+        onDispose { half.sides.removeRows(half.side, folderAt) }
+    }
     val moving by rememberUpdatedState(onMoving)
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress || drag.active }.collect { moving(it) } }
 
@@ -147,7 +158,8 @@ fun ItemList(
         val item = items[at]
         if (item.isFolder) LaunchedEffect(item.path, item.modified, view.showHidden) { onCount(item) }
         val state = ItemState(
-            counts[item.path], if (item.isFolder) sizes[item.path] else item.size, marked == item.path, item in selection, item.path in cut,
+            counts[item.path], if (item.isFolder) sizes[item.path] else item.size,
+            marked = marked == item.path || (item.isFolder && half?.sides?.carry?.drop?.folder == item.path), item in selection, item.path in cut,
             selecting = !selection.isEmpty, place = place?.invoke(item),
         )
         val onClick = { if (selection.isEmpty) onOpen(item) else onSelect(selection.toggling(item)) }
@@ -158,7 +170,7 @@ fun ItemList(
     LazyVerticalGrid(
         if (icons) GridCells.Adaptive(view.iconSize.dp.dp) else GridCells.Fixed(1),
         Modifier.fillMaxSize().padding(horizontal = if (icons) 8.dp else 0.dp).testTag("items")
-            .pinching(icons, view.iconSize, onIconSize).holdAndDrag(list, drag, selection),
+            .pinching(icons, view.iconSize, onIconSize).onGloballyPositioned { drag.place = it }.holdAndDrag(list, drag, selection, half?.sides),
         state = list,
         contentPadding = PaddingValues(bottom = 16.dp + bottom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
     ) {
@@ -219,6 +231,18 @@ private class DragRange {
     private var anchor: String? = null
     private var last = -1
     private var finger = Offset.Zero
+    /** Where the list is on the screen. */
+    var place: LayoutCoordinates? = null
+
+    /** From the list's points to the screen's. */
+    fun onScreen(point: Offset): Offset = place?.takeIf { it.isAttached }?.localToRoot(point) ?: point
+
+    fun folderAt(list: LazyGridState, point: Offset): String? {
+        val here = place?.takeIf { it.isAttached } ?: return null
+        val local = point - here.localToRoot(Offset.Zero)
+        val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.holds(local) }?.index?.let(cells::toItem) ?: return null
+        return items.getOrNull(at)?.takeIf { it.isFolder }?.path
+    }
 
     fun start(at: Int, before: Selection, finger: Offset) {
         this.before = before
@@ -303,12 +327,17 @@ private fun Modifier.pinching(on: Boolean, size: IconSize, onSize: (IconSize) ->
     }
 }
 
-/** Holding selects; the finger is then ours until it lifts, so the list doesn't scroll and the row doesn't open. */
+/**
+ * Holding selects; the finger is then ours until it lifts, so the list doesn't scroll and the row doesn't open. With two
+ * folders side by side ([sides]), a finger that leaves sideways, or that held an item already selected, takes the items
+ * with it; one that goes up or down selects a range, as it always does.
+ */
 @Composable
-private fun Modifier.holdAndDrag(list: LazyGridState, drag: DragRange, selection: Selection): Modifier {
+private fun Modifier.holdAndDrag(list: LazyGridState, drag: DragRange, selection: Selection, sides: Sides?): Modifier {
     val touch = LocalHapticFeedback.current
     val now by rememberUpdatedState(selection)
-    return pointerInput(list) {
+    val wide by rememberUpdatedState(LocalWindowInfo.current.containerSize.width.toFloat())
+    return pointerInput(list, sides) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val moved = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -324,16 +353,34 @@ private fun Modifier.holdAndDrag(list: LazyGridState, drag: DragRange, selection
             val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.holds(down.position) }?.index?.let(drag.cells::toItem)
             if (at == null || at !in drag.items.indices) return@awaitEachGesture
             touch.performHapticFeedback(HapticFeedbackType.LongPress)
-            drag.start(at, now, down.position)
+            val held = drag.items[at]
+            val before = now
+            drag.start(at, before, down.position)
+            var decided = sides?.isSplit != true
+            var carries = false
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val finger = event.changes.firstOrNull { it.id == down.id }
                     event.changes.forEach { it.consume() }
-                    if (finger == null || !finger.pressed) break
-                    drag.move(list, finger.position)
+                    if (finger == null || !finger.pressed) {
+                        if (carries && sides?.letGo() == true) drag.onSelect(Selection())
+                        break
+                    }
+                    if (!decided) {
+                        val way = finger.position - down.position
+                        if (way.getDistance() <= viewConfiguration.touchSlop) continue
+                        decided = true
+                        carries = held in before || abs(way.x) > abs(way.y)
+                        if (carries) {
+                            drag.active = false
+                            sides?.lift(drag.items.filter { it in before || it.path == held.path }, drag.onScreen(finger.position))
+                        }
+                    }
+                    if (carries) sides?.carryTo(drag.onScreen(finger.position), wide) else drag.move(list, finger.position)
                 }
             } finally {
+                if (carries) sides?.stopCarrying()
                 drag.active = false
             }
         }

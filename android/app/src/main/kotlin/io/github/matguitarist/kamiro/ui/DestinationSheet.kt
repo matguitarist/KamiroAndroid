@@ -1,6 +1,5 @@
 package io.github.matguitarist.kamiro.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,7 +90,7 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
     }
 
     ModalBottomSheet(onClose, Modifier.tagged(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        BackHandler(trail.isNotEmpty()) { trail = trail.dropLast(1) }
+        SheetBackHandler(trail.isNotEmpty()) { trail = trail.dropLast(1) }
         val here = trail.lastOrNull()
         if (here != null) {
             Browse(here, sending, work, onBack = { trail = trail.dropLast(1) }, onOpen = { trail = trail + it }, onSend = { send(here) })

@@ -70,7 +70,7 @@ import io.github.matguitarist.kamiro.system.OpenFile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** One folder: its address, then what's in it. [show] is a file to bring into view; [page] a state for screenshots. */
+/** One folder: its address, then what's in it. [show] is a file to bring into view; [page] a state for screenshots; [frame] what the page is in, short of its previews. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderScreen(
@@ -79,6 +79,7 @@ fun FolderScreen(
     onBack: () -> Unit,
     pages: Pages,
     onSearch: (SearchQuery) -> Unit,
+    frame: Modifier,
     model: FolderViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -147,9 +148,10 @@ fun FolderScreen(
         true
     }
 
+    LocalHalf.current?.TellPreview(actions.previewing != null)
     WithPreview(work, actions, items) { behind ->
     Scaffold(
-        behind,
+        behind.then(frame),
         topBar = {
             Column {
                 if (!selection.isEmpty) SelectionTopBar(chosen, model.sizes, ::leave) { model.selection = selection.all(items) }

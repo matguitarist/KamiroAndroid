@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
     onClose: () -> Unit,
+    frame: Modifier = Modifier,
     model: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -130,9 +131,10 @@ fun HomeScreen(
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { gone = withContext(Dispatchers.IO) { pins.filterNotTo(HashSet()) { File(it).isDirectory } } }
     }
     BackHandler(editing) { editing = false }
+    LocalHalf.current?.TellPreview(actions.previewing != null)
     WithPreview(work, actions, recent) { behind ->
     Scaffold(
-        behind,
+        behind.then(frame),
         topBar = {
             TopAppBar(
                 title = {

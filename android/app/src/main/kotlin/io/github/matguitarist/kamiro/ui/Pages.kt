@@ -15,4 +15,7 @@ class Pages(
     val usage: (path: String) -> Unit,
     /** New names for several items: see FileWork.toRename. */
     val rename: () -> Unit,
-)
+) {
+    /** The same, but folders open with [folder]. */
+    fun with(folder: (path: String, show: String?) -> Unit) = Pages(folder, read, zip, usage, rename)
+}

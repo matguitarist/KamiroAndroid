@@ -59,3 +59,9 @@ Symptom: the drive was back, and a hidden `.Kamiro-copy-…` was still on it. Th
 Cause: the copy was noted for removal only when its folder no longer existed. For a moment after a drive leaves, its folder still seems to be there, and reading it gives any error at all.
 Fix: every copy that fails is noted, and forgotten once the drive is back and the copy is gone. The message asks Android which drives are there and names the drive.
 Rule: never tell whether a drive left from one failed file: ask `Drives`. A clean-up is crossed off when it's seen done, not when it was tried.
+
+## 2026-12-27 Back closed the whole sheet instead of going up in it
+Symptom: in Copy to…, Back in a folder closed the sheet. Found by the `sending` test, before anyone had it.
+Cause: each of the two sides gave its content a back dispatcher of its own through `LocalNavigationEventDispatcherOwner`. A sheet is another window, but it's composed in the page and inherited the page's dispatcher, so its own back never reached it.
+Fix: the dispatcher is only given when two sides can show, and `SheetBackHandler` takes the one of the sheet's window.
+Rule: a composition local that stands for the window (back, view, insets) goes into sheets and dialogs too. A back step inside a sheet uses `SheetBackHandler`.

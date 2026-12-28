@@ -569,7 +569,14 @@ Depends: S-011
 Acceptance:
 - [live] Shows from the expanded width; each side has its own history and address bar.
 - [live] Dragging to the other side moves on the same storage and copies to another, and says which before I let go.
-Status: todo
+UX:
+- Flow: the phone on its side, a folder open on the left → the right side starts on a Home of its own → a folder there → hold an item and drag sideways → the words by the finger say where → let go → Undo for ten seconds
+- Surface: the same pages, in halves; previews, documents, search and Settings still take the whole screen
+- States: the right side is kept while another page covers it and when the phone is turned upright; nothing to do, the words say only "1 item"
+- Words: "Move 1 item to Photos" / « Déplacer 1 élément vers Photos », "Paste on the left" / « Coller à gauche »
+- Access: Cut then Paste on the left or right does the same without dragging; Back and a keyboard's keys are for the side last touched
+Status: built 2026-12-27, waits on the owner's look
+Built: From 840 dp (a phone on its side, a tablet), once the left side is in a folder. Holding an item then going sideways carries it; up or down still selects a range; an item already selected is carried whichever way. Checked on the Pixel 7 Pro, never on a tablet. Dragging: 1 late frame of 284. Opening a folder: 15 late of 473 in twelve changes of page, the late frame of S-041.
 
 ## Later
 - Open RAR and 7z archives. Read only, if zip alone turns out not to be enough.

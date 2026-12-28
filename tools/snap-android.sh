@@ -17,10 +17,11 @@ adb shell appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow
 adb shell cmd locale set-app-locales $pkg --locales ${LANG_TAG:-en} >/dev/null
 scale=$(adb shell settings get system font_scale | tr -d '\r')
 [[ $scale == null ]] && scale=1.0
-trap 'adb shell settings put system font_scale $scale; rm -f $shots/raw.png' EXIT
+turn=$(adb shell settings get system user_rotation | tr -d '\r')
+trap 'adb shell settings put system font_scale $scale; adb shell settings put system user_rotation $turn; rm -f $shots/raw.png' EXIT
 [[ -n ${SCALE:-} ]] && adb shell settings put system font_scale $SCALE
 mkdir -p $shots
-for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties,home-edit,copy-to,rename-items,zip-browse,zip-extract,zip-compress,disk-usage,locked}}; do
+for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties,home-edit,copy-to,rename-items,two-panes,zip-browse,zip-extract,zip-compress,disk-usage,locked}}; do
   case $page in
     browse-empty) dir=$seed/Empty ;;
     browse-closed) dir=/storage/emulated/0/Android/data ;;
@@ -31,8 +32,10 @@ for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10
     disk-usage) dir=/storage/emulated/0 ;;
     *) dir=$seed ;;
   esac
+  # The two sides need the phone on its side.
+  [[ $page == two-panes ]] && adb shell settings put system user_rotation 1 || adb shell settings put system user_rotation $turn
   adb shell am force-stop $pkg
-  adb shell am start -W --activity-clear-task -n $pkg/io.github.matguitarist.kamiro.MainActivity --es page $page --es path "$dir" --es night ${NIGHT:-no} >/dev/null
+  adb shell am start -W --activity-clear-task -n $pkg/io.github.matguitarist.kamiro.MainActivity --es page $page --es path "$dir" --es other "$seed/Media" --es night ${NIGHT:-no} >/dev/null
   sleep 2.5
   if ! adb shell dumpsys window | grep -m1 mCurrentFocus | grep -qiE "$pkg|pop-?up"; then print "SKIP $page: Kamiro isn't in front"; continue; fi
   adb exec-out screencap -p > $shots/raw.png

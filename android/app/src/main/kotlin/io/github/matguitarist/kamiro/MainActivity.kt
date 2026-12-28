@@ -59,6 +59,6 @@ class MainActivity : ComponentActivity() {
         }
         intent.getStringExtra("trash")?.let { (application as KamiroApp).work.useTrash(it) }
         val page = intent.getStringExtra("page") ?: return null
-        return Snapshot(page, intent.getStringExtra("path"))
+        return Snapshot(page, intent.getStringExtra("path"), intent.getStringExtra("other"))
     }
 }

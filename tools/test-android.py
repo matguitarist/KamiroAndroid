@@ -126,6 +126,7 @@ def ok(text):
 
 def fail(text):
     print(f"FAIL {text}\n     in front: {in_front().strip()}", flush=True)
+    shot("fail")
     sys.exit(1)
 
 
@@ -840,6 +841,18 @@ def drive():
         wait("2 items copied")
         check(sh(f"cat {root}/Sub/deep.txt").strip() == "deep", "copied to the drive", sh(f"ls -AR {root}"))
         shot("drive")
+        try:
+            sh(f"settings put system user_rotation 1; am force-stop {PKG}")
+            sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER} --es page two-panes --es path '{A}' --es other '{root}' --es night {NIGHT} --es trash {TRASH}")
+            time.sleep(2.5)
+            wide, high = sorted(map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]), reverse=True)
+            drag(middle(wait("three.txt")), (wide * 3 // 4, high // 4), 0.5)
+            check(until(lambda: "three.txt" in names(root)) and "three.txt" in names(A), "from side to side, another storage gets a copy", names(root))
+        finally:
+            sh("settings put system user_rotation 0")
+            time.sleep(1.5)
+        start(root)
+        sh("input swipe 540 1700 540 900 300"); time.sleep(0.8)
         hold("one.txt"); tap("trash")
         wait("1 item moved to the trash")
         check(".Kamiro-trash-test" in names(root) and "one.txt" not in names(root), "its trash is on the drive itself", names(root))
@@ -875,6 +888,144 @@ def drive():
         check(not any("Kamiro-copy" in name for name in there), "and no unfinished copy stays", there)
     finally:
         sh("sm set-virtual-disk false")
+        fresh()
+
+
+def turned(way):
+    sh(f"settings put system user_rotation {way}")
+    time.sleep(2)
+
+
+def sides():
+    """The phone on its side: two folders, their histories, back, keys, paste, dragging, previews."""
+    A, B = f"{MOVES}/A", f"{MOVES}/B"
+    ctrl = lambda key: (sh(f"input keycombination KEYCODE_CTRL_LEFT KEYCODE_{key}"), time.sleep(0.8))
+    wide, high = sorted(map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]), reverse=True)
+
+    def on(side, tag="item"):
+        """What that side shows."""
+        return [node for node in screen() if node[2] == tag and ((node[3][0] + node[3][2]) / 2 < wide / 2) == (side == "left")]
+
+    def listed(side):
+        return [node[1].split(",")[0] for node in on(side) if node[1]]
+
+    def at(side, name):
+        for _ in range(20):
+            for node in on(side):
+                if node[1].split(",")[0] == name:
+                    return middle(node)
+            time.sleep(0.2)
+        fail(f"no {name} on the {side}: {listed(side)}")
+
+    def press(side, name, still=False):
+        x, y = at(side, name)
+        sh(f"input swipe {x} {y} {x} {y} 800" if still else f"input tap {x} {y}")
+        time.sleep(0.9)
+
+    def both(left, right):
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER} --es page two-panes --es path '{left}' --es other '{right}' --es night {NIGHT} --es trash {TRASH}")
+        time.sleep(2)
+        raw = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap"], capture_output=True).stdout
+        if int.from_bytes(raw[0:4], "little") != wide:
+            # Coming from the home screen, which is always upright, Android can keep it so.
+            turned(0)
+            turned(1)
+
+    def carry(start, end):
+        """Holds, drags, and says what's written by the finger before it lets go."""
+        (x, y), (a, b) = start, end
+        steps = "".join(f"input motionevent MOVE {x + (a - x) * n // 6} {y + (b - y) * n // 6}; " for n in range(1, 7))
+        sh(f"input motionevent DOWN {x} {y}; sleep 0.8; {steps}")
+        seen = screen()
+        shot("carry")
+        sh(f"input motionevent UP {a} {b}")
+        time.sleep(0.6)
+        inside = next((n[3] for n in seen if n[2] == "carry"), None)
+        return next((n[0] for n in seen if inside and n[0] and n[3][0] >= inside[0] and n[3][1] >= inside[1] and n[3][2] <= inside[2] and n[3][3] <= inside[3]), None)
+
+    auto, turn = sh("settings get system accelerometer_rotation").strip(), sh("settings get system user_rotation").strip()
+    fresh()
+    launch()
+    if find("empty-waiting"):
+        tap("empty-waiting")
+    try:
+        sh("settings put system accelerometer_rotation 0")
+        turned(1)
+        both(A, B)
+        check(listed("left")[:2] == ["Sub", "one.txt"] and not listed("right"), "a folder on each side", (listed("left"), listed("right")))
+        shot("two-panes")
+        press("left", "Sub")
+        check(listed("left") == ["deep.txt"], "going in on the left", listed("left"))
+        both(A, MOVES)
+        press("right", "B"); press("left", "Sub")
+        back()
+        check("one.txt" in listed("left") and listed("right") == [], "Back is for the side last touched", (listed("left"), listed("right")))
+        sh(f"input tap {wide * 3 // 4} {high * 3 // 4}"); time.sleep(0.4)
+        back()
+        check(listed("right")[:2] == ["A", "B"] and "one.txt" in listed("left"), "and the other keeps its own history", (listed("left"), listed("right")))
+        turned(0)
+        check("one.txt" in items() and "B" not in items(), "upright, only the left one", items())
+        turned(1)
+        check("one.txt" in listed("left") and listed("right")[:2] == ["A", "B"], "and both again on its side", (listed("left"), listed("right")))
+
+        both(A, B)
+        empty = (wide * 3 // 4, high * 3 // 4)
+        says = carry(at("left", "one.txt"), empty)
+        check(says == "Move 1 item to B", "dragging says where it goes", says)
+        check(until(lambda: names(B) == ["one.txt"] and "one.txt" not in names(A)), "and moves it", names(B))
+        tap("Undo")
+        check(until(lambda: names(B) == [] and "one.txt" in names(A)), "Undo", names(B))
+        both(A, MOVES)
+        press("left", "one.txt", still=True); press("left", "three.txt")
+        says = carry(at("left", "one.txt"), at("right", "B"))
+        check(says == "Move 2 items to B", "the selection goes in the folder under the finger", says)
+        check(until(lambda: names(B) == ["one.txt", "three.txt"]), "both moved", names(B))
+        says = carry(at("left", "Sub"), at("right", "A"))
+        check(says == "1 item" and "Sub" in names(A), "nothing to do where it already is", says)
+
+        fresh()
+        both(A, B)
+        press("left", "one.txt", still=True)
+        ctrl("C")
+        wait("paste-left"); wait("paste-right")
+        shot("paste-sides")
+        tap("paste-right")
+        check(until(lambda: names(B) == ["one.txt"] and "one.txt" in names(A)), "Paste on the right", names(B))
+        press("right", "one.txt", still=True)
+        sh("input keyevent KEYCODE_FORWARD_DEL")
+        check(until(lambda: names(B) == [] and "one.txt" in names(A)), "the Delete key is for the side in use", (names(A), names(B)))
+
+        press("left", "one.txt", still=True); more("copy-to")
+        wait("Copy 1 item to"); tap("look-in"); wait("send-here")
+        back()
+        check(find("Copy 1 item to") and not find("send-here"), "Back goes up in a sheet")
+        back()
+        check(gone_or("Copy 1 item to") and find("selected"), "then closes it, and only it", find("selected"))
+
+        both(f"{SEED}/Media", B)
+        press("left", "Clip wide.mp4")
+        time.sleep(1)
+        shot("preview-wide")
+        check(not find("address"), "a preview covers both sides", [n[2] for n in screen()])
+        back()
+        check(on("left") and find("address"), "and gives them back")
+        press("left", "Notes.md") if "Notes.md" in listed("left") else press("left", "Book.pdf")
+        time.sleep(1)
+        shot("read-wide")
+        check(not on("right", "address"), "a document takes the whole screen")
+        back()
+        check(on("right", "address"), "Back shows both again")
+
+        launch()
+        shot("home-wide")
+        sh(f"input swipe {wide // 2} {high * 3 // 4} {wide // 2} {high // 5} 300"); time.sleep(0.8)
+        sh(f"input swipe {wide // 2} {high * 3 // 4} {wide // 2} {high // 5} 300"); time.sleep(0.8)
+        tap("storage")
+        check(on("right", "search"), "from Home, the right side starts on a Home of its own")
+        shot("home-right")
+    finally:
+        sh(f"settings put system user_rotation {turn}; settings put system accelerometer_rotation {auto}")
         fresh()
 
 
@@ -1488,7 +1639,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -1496,6 +1647,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "usage", "saving", "keys", "settings", "spoken", "drive", "search", "preview", "pinch", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "usage", "saving", "keys", "settings", "spoken", "drive", "sides", "search", "preview", "pinch", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

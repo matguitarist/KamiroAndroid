@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -34,9 +35,9 @@ import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.work.FileWork
 import kotlinx.coroutines.delay
 
-/** What the work has to show over any screen: the paste bar, the progress, Undo, and its questions. [folder] is the one on screen. */
+/** What the work has to show over any screen: the paste bar, the progress, Undo, and its questions. [folder] is the one on screen, or the left one of [sides]. */
 @Composable
-fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean) {
+fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean, sides: Sides? = null) {
     val bars = LocalBars.current
     val density = LocalDensity.current
     val waiting by work.waiting.collectAsStateWithLifecycle()
@@ -48,7 +49,7 @@ fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean) {
     var listing by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().navigationBarsPadding(), Alignment.BottomCenter) {
-        Column {
+        Column(Modifier.widthIn(max = 640.dp)) {
             News(work)
             Column(
                 Modifier.onSizeChanged { bars.room = with(density) { it.height.toDp() } }
@@ -56,7 +57,11 @@ fun WorkOverlay(work: FileWork, folder: String?, pasteBar: Boolean) {
             ) {
                 running?.let { TransferCard(it, work::stop) }
                 if (waiting.isNotEmpty() && pasteBar && !bars.taken) {
-                    PasteBar(waiting, running != null, folder?.let { { work.paste(it) } }, { listing = true }, work::emptyWaiting)
+                    val pastes = if (sides?.isSplit == true) listOfNotNull(
+                        sides.folders[Side.Left]?.let { PasteChoice(R.string.paste_left, "paste-left") { work.paste(it) } },
+                        sides.folders[Side.Right]?.let { PasteChoice(R.string.paste_right, "paste-right") { work.paste(it) } },
+                    ) else listOfNotNull(folder?.let { PasteChoice(R.string.paste, "paste") { work.paste(it) } })
+                    PasteBar(waiting, running != null, pastes, { listing = true }, work::emptyWaiting)
                 }
             }
         }

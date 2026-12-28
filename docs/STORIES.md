@@ -529,7 +529,7 @@ Depends: S-013, S-017, S-018, S-020, S-028, S-033, S-041, S-042, S-043
 Acceptance:
 - [live] Signed with its own release key, copied to `~/Desktop/Key/android/`, installed with `android-release`.
 - [manual] Seven days as my only file explorer, without opening Solid Explorer once.
-Status: signed and installed on the Pixel 10 Pro XL 2026-12-27; the seven days are the owner's
+Status: done, approved by the owner 2026-12-28
 
 ## M7 Server and wide screens (1.1.0)
 
@@ -547,7 +547,7 @@ UX:
 - States: looking; none found, type an address; no permission, with Allow; wrong name or password under the fields; doesn't answer, SMB 1 only, refused, under the address; the row says its address or "Can't be reached"
 - Words: "Add a server" / « Ajouter un serveur », "Leave both empty to go in as a guest." / « Laissez les deux vides pour entrer comme invité. », "Remove “Tower” from Kamiro?" / « Retirer « Tower » de Kamiro ? »
 - Access: Next goes from field to field, Done connects; errors are read out; the password can be shown
-Status: built 2026-12-28, waits on the owner's look
+Status: done, approved by the owner 2026-12-28
 Built: smbj 0.15.0 (approved 2026-12-28), SMB 2 and 3, encryption when the server wants it. Checked with Samba 4.23 in Docker; the owner connected their Unraid server and a Windows PC on 2026-12-28, without issues. A server that announced itself is found again when its address changes.
 
 ### S-046 Browse my server
@@ -563,7 +563,7 @@ UX:
 - States: no answer, password refused, closed folder, not Kamiro's server anymore: each says so, with Try again, Edit server or Add a server
 - Words: "The server doesn’t answer. It may be off, or on another network." / « Le serveur ne répond pas. Il est peut-être éteint, ou sur un autre réseau. »
 - Access: as the other lists; a whole share can't be cut, renamed or deleted
-Status: built 2026-12-28, waits on the owner's look
+Status: done, approved by the owner 2026-12-28
 Built: no folder sizes, item counts or Disk usage there, which would read the whole server, and Search doesn't look there. Another computer's change shows after a pull on the list.
 
 ### S-047 Copy to and from my server
@@ -580,7 +580,7 @@ UX:
 - States: a server lost in the middle says "the server didn’t answer", and the unfinished copy goes; one left on the server goes when it's back
 - Words: "A server has no trash. This can’t be undone." / « Un serveur n’a pas de corbeille. Cette action est irréversible. »
 - Access: as the phone's folders
-Status: built 2026-12-28, waits on the owner's look
+Status: done, approved by the owner 2026-12-28
 Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). On the owner's phone, 900 MB took about 8 seconds (some 112 MB/s) on 2026-12-28. The owner accepted that speed the same day, without the comparison with Solid Explorer: smbj stays. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
 
 ### S-048 Two folders side by side

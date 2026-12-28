@@ -580,8 +580,8 @@ UX:
 - States: a server lost in the middle says "the server didn’t answer", and the unfinished copy goes; one left on the server goes when it's back
 - Words: "A server has no trash. This can’t be undone." / « Un serveur n’a pas de corbeille. Cette action est irréversible. »
 - Access: as the phone's folders
-Status: built 2026-12-28, needs the owner's server for the last line
-Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). On the owner's phone, 900 MB took about 8 seconds (some 112 MB/s) on 2026-12-28. Not compared with Solid Explorer yet. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
+Status: built 2026-12-28, waits on the owner's look
+Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). On the owner's phone, 900 MB took about 8 seconds (some 112 MB/s) on 2026-12-28. The owner accepted that speed the same day, without the comparison with Solid Explorer: smbj stays. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
 
 ### S-048 Two folders side by side
 As the user, with the phone on its side, or on a tablet, I see two folders and drag between them.

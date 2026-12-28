@@ -604,7 +604,7 @@ Built: From 840 dp (a phone on its side, a tablet), once the left side is in a f
 ### S-049 Jump to my places from any folder
 As the user, deep in a folder of my server, I go straight to the phone's storage, a pinned folder or Home, without going back through every folder.
 Screens: places
-Depends: S-007, S-045
+Depends: S-006, S-034, S-045
 Acceptance:
 - [live] A ☰ in every folder opens a panel with Home, the locations, the pinned folders and the trash; one tap goes there, and Back returns to the folder.
 - [live] What was cut or copied still waits; a server out of reach says so.

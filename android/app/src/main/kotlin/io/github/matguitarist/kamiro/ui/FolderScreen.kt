@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.DrawerValue
 import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -77,7 +80,6 @@ import kotlinx.coroutines.launch
 fun FolderScreen(
     show: String?,
     page: String?,
-    onBack: () -> Unit,
     pages: Pages,
     onSearch: (SearchQuery) -> Unit,
     frame: Modifier,
@@ -92,6 +94,7 @@ fun FolderScreen(
     var sorting by rememberSaveable { mutableStateOf(page == "browse-sort") }
     var typing by rememberSaveable { mutableStateOf(page == "address-edit") }
     var pathMenu by remember { mutableStateOf(false) }
+    val places = rememberDrawerState(if (page == "places") DrawerValue.Open else DrawerValue.Closed)
     var refreshing by remember { mutableStateOf(false) }
     var making by remember { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -152,8 +155,8 @@ fun FolderScreen(
 
     LocalHalf.current?.TellPreview(actions.previewing != null)
     WithPreview(work, actions, items) { behind ->
+    WithPlaces(places, model.path, pages, behind.then(frame)) {
     Scaffold(
-        behind.then(frame),
         topBar = {
             Column {
                 if (!selection.isEmpty) SelectionTopBar(chosen, model.sizes, ::leave) { model.selection = selection.all(items) }
@@ -169,7 +172,7 @@ fun FolderScreen(
                         Text(crumbs.last().name, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                     },
                     navigationIcon = {
-                        IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
+                        IconButton({ keyboard?.hide(); scope.launch { places.open() } }, Modifier.testTag("open-places")) { Icon(Icons.Outlined.Menu, stringResource(R.string.places)) }
                     },
                     actions = {
                         IconButton({ model.filter = "" }, Modifier.testTag("filter")) {
@@ -269,6 +272,7 @@ fun FolderScreen(
         }
         if (!selection.isEmpty) ChosenBar(work, actions, chosen, ::leave)
         }
+    }
     }
     }
 

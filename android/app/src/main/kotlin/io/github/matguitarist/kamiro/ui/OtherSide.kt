@@ -40,7 +40,7 @@ fun OtherSide(
         if (folder == null || ServerPath.isShareList(folder)) sides.folders -= Side.Right else sides.folders[Side.Right] = folder
         onDispose { sides.folders -= Side.Right }
     }
-    val own = remember(nav, pages) { pages.with { path, show -> nav.navigate(folderRoute(path, show)) } }
+    val own = remember(nav, pages) { pages.with({ path, show -> nav.navigate(folderRoute(path, show)) }, { nav.navigate(HOME) { launchSingleTop = true } }) }
     val back = rememberNavigationEventDispatcherOwner(enabled = half.isActive)
     CompositionLocalProvider(LocalHalf provides half, LocalNavigationEventDispatcherOwner provides back) {
         BackHandler(onBack = onLeave)
@@ -67,7 +67,7 @@ fun OtherSide(
                 ),
             ) { entry ->
                 FolderScreen(
-                    show = entry.arguments?.getString("show"), page = null, onBack = { nav.popBackStack() }, pages = own, onSearch = onSearch,
+                    show = entry.arguments?.getString("show"), page = null, pages = own, onSearch = onSearch,
                     frame = pageFrame(half),
                 )
             }

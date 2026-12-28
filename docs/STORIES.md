@@ -599,6 +599,26 @@ UX:
 Status: built 2026-12-27, waits on the owner's look
 Built: From 840 dp (a phone on its side, a tablet), once the left side is in a folder. Holding an item then going sideways carries it; up or down still selects a range; an item already selected is carried whichever way. Checked on the Pixel 7 Pro, never on a tablet. Dragging: 1 late frame of 284. Opening a folder: 15 late of 473 in twelve changes of page, the late frame of S-041.
 
+## M8 Everyday use (1.2.0)
+
+### S-049 Jump to my places from any folder
+As the user, deep in a folder of my server, I go straight to the phone's storage, a pinned folder or Home, without going back through every folder.
+Screens: places
+Depends: S-007, S-045
+Acceptance:
+- [live] A ☰ in every folder opens a panel with Home, the locations, the pinned folders and the trash; one tap goes there, and Back returns to the folder.
+- [live] What was cut or copied still waits; a server out of reach says so.
+- [live] With two folders side by side, each side has its own panel and goes there alone.
+- [unit] The place the folder is in is lit, the closest one if several hold it.
+UX:
+- Flow: ☰ at the top left of a folder → the panel → a place → Back returns to the folder. Back, or a tap beside it, closes the panel
+- Surface: a panel over the page (a navigation drawer), opened by its button only: the edge of the screen is Android's back gesture. ☰ takes the back arrow's place, which the gesture does already
+- States: the place it's in is lit, and only closes the panel; a pinned folder that's gone is dimmed; a server says "Can't be reached"; choosing a file for another app, no trash
+- Words: "Places" / « Raccourcis » (spoken), "Home" / « Accueil », and Home's own words for the rest
+- Access: TalkBack reads nothing of the panel while it's closed; its two groups are headings
+Status: built 2026-12-28, waits on the owner's look
+Built: asked for by the owner after a day with 1.1. Locations come before the pinned folders: on a phone on its side, only the first few fit. Folders open as smoothly as before (2 to 3% late frames, optimized, with and without it).
+
 ## Later
 - Open RAR and 7z archives. Read only, if zip alone turns out not to be enough.
 - Convert pictures from the item menu. As Kamiro for Mac does (JPEG, PNG, WebP, HEIC).

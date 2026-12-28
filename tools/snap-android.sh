@@ -21,7 +21,7 @@ turn=$(adb shell settings get system user_rotation | tr -d '\r')
 trap 'adb shell settings put system font_scale $scale; adb shell settings put system user_rotation $turn; rm -f $shots/raw.png' EXIT
 [[ -n ${SCALE:-} ]] && adb shell settings put system font_scale $SCALE
 mkdir -p $shots
-for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties,home-edit,copy-to,rename-items,two-panes,zip-browse,zip-extract,zip-compress,disk-usage,locked}}; do
+for page in ${(s:,:)${1:-access,home,browse,browse-empty,browse-closed,browse-10k,browse-sort,address-edit,search-start,search,search-none,search-filters,browse-filter,kind-images,recent,settings,icons,preview-picture,preview-video,preview-pdf,preview-text,preview-long,properties,home-edit,copy-to,rename-items,two-panes,zip-browse,zip-extract,zip-compress,places,disk-usage,locked}}; do
   case $page in
     browse-empty) dir=$seed/Empty ;;
     browse-closed) dir=/storage/emulated/0/Android/data ;;

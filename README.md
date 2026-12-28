@@ -4,6 +4,8 @@ A file explorer for Android with the habits of [Kamiro for Mac](https://github.c
 
 In 1.0: see what fills your storage, use SD cards and USB drives, save here what other apps share and give them the files they ask for. A lock for the app, a keyboard's shortcuts, and settings for hidden files and the trash.
 
+In any folder, ☰ goes straight to Home, the phone's storage, a drive, a server, a pinned folder or the trash.
+
 Turn the phone on its side for two folders next to each other: drag items from one to the other, or paste on the left or the right.
 
 Add a server of your own network (SMB 2 or 3: Unraid, Windows, a NAS) and use its folders like the phone's: thumbnails, previews, copies both ways. Its password is encrypted by the phone, and Kamiro talks to nothing else.

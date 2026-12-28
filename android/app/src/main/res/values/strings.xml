@@ -359,6 +359,8 @@
     <string name="allow">Allow</string>
     <string name="try_again">Try again</string>
     <string name="save">Save</string>
+    <string name="places">Places</string>
+    <string name="home">Home</string>
     <string name="why_away">the server didn’t answer</string>
     <string name="why_letters">the server doesn’t accept its name</string>
     <string name="why_unplugged">the drive was taken out</string>

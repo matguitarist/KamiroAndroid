@@ -25,3 +25,7 @@ object Destinations {
 /** [paths] once the item at [from] is at [to]: it and what's inside follow. */
 fun followed(paths: List<String>, from: String, to: String): List<String> =
     paths.map { if (it == from || it.startsWith("$from/")) to + it.removePrefix(from) else it }.distinct()
+
+/** Which of [places] the folder at [path] is in: the closest one. */
+fun placeHolding(path: String, places: List<String>): String? =
+    places.filter { path == it || path.startsWith("$it/") }.maxByOrNull(String::length)

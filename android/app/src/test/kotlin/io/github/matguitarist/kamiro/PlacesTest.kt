@@ -3,6 +3,7 @@ package io.github.matguitarist.kamiro
 import io.github.matguitarist.kamiro.model.Destinations
 import io.github.matguitarist.kamiro.model.Pins
 import io.github.matguitarist.kamiro.model.followed
+import io.github.matguitarist.kamiro.model.placeHolding
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,6 +20,14 @@ class PlacesTest {
     @Test fun aFolderThatMovesKeepsItsPin() {
         assertEquals(listOf("/new", "/new/in", "/older"), followed(listOf("/old", "/old/in", "/older"), "/old", "/new"))
         assertEquals("never twice", listOf("/new"), followed(listOf("/old", "/new"), "/old", "/new"))
+    }
+
+    @Test fun aFolderIsInTheClosestPlace() {
+        val places = listOf("/home/Pictures", "/home", "smb://tower")
+        assertEquals("/home/Pictures", placeHolding("/home/Pictures/Trip", places))
+        assertEquals("/home", placeHolding("/home/Pictures 2", places))
+        assertEquals("smb://tower", placeHolding("smb://tower", places))
+        assertEquals(null, placeHolding("smb://tower2/Media", places))
     }
 
     @Test fun theLastDestinationsComeAfterThePins() {

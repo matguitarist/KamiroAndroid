@@ -358,6 +358,8 @@
     <string name="allow">Autoriser</string>
     <string name="try_again">Réessayer</string>
     <string name="save">Enregistrer</string>
+    <string name="places">Raccourcis</string>
+    <string name="home">Accueil</string>
     <string name="why_away">le serveur n’a pas répondu</string>
     <string name="why_letters">le serveur n’accepte pas son nom</string>
     <string name="why_unplugged">le lecteur a été retiré</string>

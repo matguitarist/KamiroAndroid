@@ -17,7 +17,9 @@ class Pages(
     val rename: () -> Unit,
     /** To add a server, or to change the one called [host]. */
     val server: (host: String?) -> Unit,
+    val home: () -> Unit,
+    val trash: () -> Unit,
 ) {
-    /** The same, but folders open with [folder]. */
-    fun with(folder: (path: String, show: String?) -> Unit) = Pages(folder, read, zip, usage, rename, server)
+    /** The same, but folders open with [folder], and Home with [home]. */
+    fun with(folder: (path: String, show: String?) -> Unit, home: () -> Unit) = Pages(folder, read, zip, usage, rename, server, home, trash)
 }

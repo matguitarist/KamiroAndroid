@@ -111,6 +111,9 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
             usage = { nav.navigate(usageRoute(it)) },
             rename = { nav.navigate(RENAME) { launchSingleTop = true } },
             server = { nav.navigate(serverRoute(it)) { launchSingleTop = true } },
+            // On top: Back returns to the folder it was asked from.
+            home = { nav.navigate(HOME) { launchSingleTop = true } },
+            trash = { nav.navigate(TRASH) { launchSingleTop = true } },
         )
     }
     val sides = remember { Sides() }
@@ -177,7 +180,6 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
             FolderScreen(
                 show = entry.arguments?.getString("show"),
                 page = snapshot?.page,
-                onBack = { nav.popBackStack() },
                 pages = pages,
                 onSearch = { nav.navigate(searchRoute(it)) },
                 frame = pageFrame(left.takeIf { sides.isWide }),

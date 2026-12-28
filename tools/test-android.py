@@ -955,6 +955,16 @@ def sides():
         both(A, B)
         check(listed("left")[:2] == ["Sub", "one.txt"] and not listed("right"), "a folder on each side", (listed("left"), listed("right")))
         shot("two-panes")
+        x, y = middle(on("right", "open-places")[0])
+        sh(f"input tap {x} {y}"); time.sleep(1)
+        seen = on("right", "place-storage")
+        check(seen and not on("left", "place-storage") and listed("left")[:2] == ["Sub", "one.txt"], "☰ on the right opens there, and leaves the left alone")
+        shot("two-panes-places")
+        x, y = middle(seen[0])
+        sh(f"input tap {x} {y}"); time.sleep(1)
+        check(listed("right") and listed("left")[:2] == ["Sub", "one.txt"], "and goes there on the right only", listed("right"))
+        back()
+        check(until(lambda: not listed("right")) and listed("left")[:2] == ["Sub", "one.txt"], "Back returns the right side", listed("right"))
         press("left", "Sub")
         check(listed("left") == ["deep.txt"], "going in on the left", listed("left"))
         both(A, MOVES)
@@ -1636,6 +1646,52 @@ def add_server():
     wait("Media", 8)
 
 
+def places():
+    """The panel of places, from any folder."""
+    B = f"{MOVES}/B"
+    fresh()
+    start(B)
+    check(find("place-home") is None, "closed, the panel isn't there for anyone")
+    tap("open-places")
+    wait("place-home")
+    shot("places")
+    seen = screen()
+    check(all(find(tag, seen) for tag in ("place-pin", "place-storage", "place-trash")), "☰ shows Home, the pinned folders, the storage and the trash")
+    back()
+    check(gone_or("place-home") and find("Go to Moves"), "Back closes it, still in the folder")
+    tap("open-places")
+    wide, high = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    sh(f"input tap {wide - 40} {high // 2}"); time.sleep(0.8)
+    check(gone_or("place-home"), "so does a tap beside it")
+    start(f"{MOVES}/A")
+    hold("one.txt"); tap("copy")
+    wait("paste-bar")
+    tap("open-places")
+    check(gone_or("paste-bar"), "what waits to be pasted makes way")
+    tap("place-storage")
+    check(until(lambda: find("Kamiro-seed") or "Android" in items()), "one tap to the storage", items())
+    wait("paste-bar")
+    ok("what was copied still waits")
+    tap("open-places")
+    tap("place-storage")
+    check(gone_or("place-home"), "the place it's in only closes the panel")
+    back()
+    check(until(lambda: "one.txt" in items()), "Back returns to the folder it came from", items())
+    tap("open-places"); tap("place-home")
+    wait("search")
+    ok("Home")
+    back()
+    check(until(lambda: "one.txt" in items()), "and back from Home too", items())
+    tap("open-places"); tap("place-trash")
+    time.sleep(0.5)
+    check(find("open-places") is None and not items(), "the trash")
+    back()
+    wait("open-places")
+    start(f"{MOVES}/A")
+    if find("empty-waiting"):
+        tap("empty-waiting")
+
+
 def far_tour():
     """Pictures of the server's screens, in any language (LANG_TAG, NIGHT, SHOTS)."""
     on_server("rm -rf /srv/media/Work; mkdir -p /srv/media/Work; echo one > /srv/media/Work/one.txt")
@@ -1666,6 +1722,12 @@ def far_tour():
         start(f"{FAR}/Media")
         wait("try-again", 8)
         shot("server-away")
+        tap("open-places"); time.sleep(3)
+        shot("places-server")
+        check(find("place-server"), "the server is in the panel")
+        tap("place-storage")
+        wait("open-places"); time.sleep(0.5)
+        check(len(items()) > 0, "from a server that's away to the phone in two taps")
         launch(); sh("input swipe 540 1900 540 300 200"); time.sleep(3)
         shot("server-home-away")
         line(True)
@@ -1972,7 +2034,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "farbig": far_big, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "places": places, "farbig": far_big, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")

@@ -96,6 +96,13 @@ def hold(what):
     time.sleep(0.6)
 
 
+def to_trash():
+    """Home's last tile: below the fold on some screens."""
+    sh("input swipe 540 1700 540 900 300")
+    time.sleep(0.8)
+    tap("open-trash")
+
+
 def back():
     sh("input keyevent KEYCODE_BACK")
     time.sleep(0.9)
@@ -333,7 +340,7 @@ def moves():
         tap("confirm-name")
         check(until(lambda: f"{new}.txt" in names(A)), f"and {old} to {new}", names(A))
     hold("Three.txt"); tap("selection-more"); tap("rename")
-    sh("input keycombination 113 29; input text notes.md")
+    sh("input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input text notes.md")
     time.sleep(0.5)
     tap("confirm-name")
     wait("Change “.txt” to “.md”?")
@@ -376,7 +383,7 @@ def trash():
     hold("one.txt"); tap("two.txt"); tap("Sub"); tap("trash")
     wait("3 items moved to the trash")
     back(); time.sleep(0.5)
-    tap("open-trash")
+    to_trash()
     wait("Items stay here for 30 days.")
     shot("trash")
     check(sorted(items()) == ["Sub", "one.txt", "two.txt"], "the trash page lists them", items())
@@ -420,7 +427,7 @@ def many():
 def type_in(what, letters):
     """Instead of what a field has."""
     tap(what)
-    sh(f"input keycombination 113 29; input text '{letters}'")
+    sh(f"input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input text '{letters}'")
     time.sleep(0.6)
 
 
@@ -1032,7 +1039,8 @@ def sides():
         check(not find("address"), "a preview covers both sides", [n[2] for n in screen()])
         back()
         check(on("left") and find("address"), "and gives them back")
-        press("left", "Notes.md") if "Notes.md" in listed("left") else press("left", "Book.pdf")
+        # The list has moved to show the file just seen: any document in view will do.
+        press("left", next(name for name in listed("left") if name in ("Book.pdf", "Latin.txt", "Notes.md")))
         time.sleep(1)
         shot("read-wide")
         check(not on("right", "address"), "a document takes the whole screen")
@@ -1096,7 +1104,7 @@ def tour():
     shot("trash-snackbar")
     back(); time.sleep(0.5)
     shot("home")
-    tap("open-trash")
+    to_trash()
     tap("two.txt")
     shot("trash")
     tap("delete-now")
@@ -1149,7 +1157,7 @@ def search():
     time.sleep(1)
     check("zanzibar big.mp4" in items(), "and Undo brings it back", items())
     hold("zanzibar hidden.txt"); tap("selection-more"); tap("rename")
-    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+    sh("input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input keyevent KEYCODE_DEL")
     write("zanzibar renamed.txt")
     sh("input keyevent KEYCODE_ENTER")
     wait("zanzibar renamed.txt")
@@ -1236,7 +1244,7 @@ def pinch(point, start, end):
     """Two fingers around a point, from one distance to another (the debug build's Pinch)."""
     apk = sh(f"pm path --user 0 {PKG}").strip().split(":", 1)[1]
     said = sh(f"CLASSPATH={apk} app_process / io.github.matguitarist.kamiro.Pinch {point[0]} {point[1]} {start} {end} 2>&1")
-    if "Exception" in said or "Error" in said:
+    if said.strip():
         fail(f"can't pinch: {said[:300]}")
     time.sleep(1)
 
@@ -1278,7 +1286,7 @@ def preview():
     check(cells[1][3][1] > cells[0][3][1], "another folder is still a list")
     start(MOVES)
     hold("Shots"); tap("selection-more"); tap("rename")
-    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+    sh("input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input keyevent KEYCODE_DEL")
     write("Pics")
     sh("input keyevent KEYCODE_ENTER")
     wait("Pics")
@@ -1848,7 +1856,7 @@ def far_files():
         check(until(lambda: "New folder" in on_server("ls /srv/media/Work")), "a new folder there")
         wait("New folder")
         hold("one.txt"); tap("selection-more"); tap("rename")
-        sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+        sh("input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input keyevent KEYCODE_DEL")
         write("first.txt")
         sh("input keyevent KEYCODE_ENTER")
         check(until(lambda: "first.txt" in on_server("ls /srv/media/Work")), "renamed there", on_server("ls /srv/media/Work"))
@@ -2008,7 +2016,7 @@ def main():
     wait("No folder at this path.")
     ok("a wrong path says so")
     check(any("nowhere" in (text or "") for text, *_ in screen()), "and keeps what was typed")
-    sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+    sh("input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; sleep 0.5; input keyevent KEYCODE_DEL")
     sh("input text /sdcard/Kamiro-seed/10k/File%s9000.txt; input keyevent KEYCODE_ENTER")
     wait("File 9000.txt", 10)
     ok("a file's path opens its folder with the file in view")

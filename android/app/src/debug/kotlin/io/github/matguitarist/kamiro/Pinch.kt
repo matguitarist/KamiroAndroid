@@ -14,7 +14,9 @@ object Pinch {
     @JvmStatic
     fun main(args: Array<String>) {
         val (x, y, from, to) = args.map { it.toFloat() }
-        val manager = Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)!!
+        // Android 14 moved it.
+        val home = runCatching { Class.forName("android.hardware.input.InputManagerGlobal") }.getOrElse { Class.forName("android.hardware.input.InputManager") }
+        val manager = home.getMethod("getInstance").invoke(null)!!
         val inject = manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
         val start = SystemClock.uptimeMillis()
         fun send(action: Int, apart: Float, fingers: Int = 2) {

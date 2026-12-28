@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="back">Retour</string>
     <string name="close">Fermer</string>
     <string name="more">Plus</string>
@@ -298,8 +298,6 @@
     <string name="usage_measuring">Mesure en cours…</string>
     <string name="usage_share">%1$s · %2$s</string>
     <string name="usage_partial">Android garde une partie de ce dossier fermée aux autres applis : il est donc plus gros en réalité.</string>
-    <string name="usage_open">Voir ce qui le remplit</string>
-    <string name="eject">Éjecter</string>
     <string name="eject_named">Éjecter %1$s</string>
     <string name="drive_closed">Android ne laisse pas Kamiro lire ce lecteur.</string>
     <string name="read_only">Lecture seule</string>
@@ -424,7 +422,7 @@
         <item quantity="many">Suppression de %,d éléments…</item>
         <item quantity="other">Suppression de %,d éléments…</item>
     </plurals>
-    <plurals name="undoing">
+    <plurals name="undoing" tools:ignore="ImpliedQuantity">
         <item quantity="one">Annulation…</item>
         <item quantity="many">Annulation…</item>
         <item quantity="other">Annulation…</item>

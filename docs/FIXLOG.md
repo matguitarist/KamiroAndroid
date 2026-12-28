@@ -83,3 +83,9 @@ Symptom: opening a folder, or coming back to one, began with a frame of 60 to 75
 Cause: two. An app installed by `adb install` isn't compiled at all (`status=verify`) until Android gets to it, and the measures were made in that state. Compiled, 34 to 49 ms were left: every row in view built in the page's first frame, 13% of it spent writing "36 bytes" and "3 items".
 Fix: installed with its `.dm` profile, compiled from the first launch. `ItemList` brings its rows three per frame (`Arrival`), hidden by the motion between pages; `Texts.kt` keeps the sizes and counts already written. 19 to 26 ms are left, the page itself.
 Rule: look at the `dexopt` status before believing a measure. Record the late frame (`atrace`, `simpleperf`: the `daily` copy allows it) before guessing at it.
+
+## 2026-12-28 The tests failed on Android 13, not Kamiro
+Symptom: on an Android 13 emulator, seven parts of `test-android.py` failed: names typed after the old one, pinches that did nothing, drags that missed.
+Cause: `input keycombination` wants key names there, not numbers; `InputManagerGlobal` came with Android 14, and the pinch tool died without a word; the emulator turns by itself, and shows Android's "Viewing full screen" bubble.
+Fix: key names, the older class when the new one is missing, and any word from the pinch tool is a failure. On an emulator: `settings put system accelerometer_rotation 0` and `settings put secure immersive_mode_confirmations confirmed`.
+Rule: try each release on the oldest Android it says it runs on. A test tool that fails has to say so.

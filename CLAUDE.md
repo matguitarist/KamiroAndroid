@@ -1,6 +1,6 @@
 # Kamiro for Android
 
-A file explorer for the owner's Pixel: Kamiro for Mac's words and habits, the look of a current Pixel app. Kotlin, Jetpack Compose, Material 3, Android 13+ (min SDK 33), in `android/`. Personal, sideloaded. The Mac app is another repo, `~/Developer/macos/Kamiro`: shared words, rules and test cases, not code.
+A file explorer for the owner's Pixel: Kamiro for Mac's words and habits, the look of a current Pixel app. Kotlin, Jetpack Compose, Material 3, Android 13+ (min SDK 33), in `android/`. Public repo `KamiroAndroid`, MIT; the APK is on its GitHub releases, not on Google Play. The Mac app is another repo, `~/Developer/macos/Kamiro`: shared words, rules and test cases, not code.
 
 @~/.claude/project-layout.md
 
@@ -26,6 +26,7 @@ cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:te
 - Packages: `io.github.matguitarist.kamiro` (release), `.debug`, `.test`. The `daily` build type is a `.test` built like a release: judge speed on it, never on debug (debug drops frames that daily doesn't).
 - Release (android-release): `:app:assembleRelease`, signed through `android/keystore.properties` (git-ignored) with `~/Library/Developer/Kamiro/kamiro-release.jks`. The key's certificate is in `~/Desktop/Key/README.md`: check it before every install. Shipped APKs stay in `~/Library/Developer/Kamiro/ship/<version>/`, each with its `.dm` of the same name (from `outputs/apk/release/baselineProfiles/0/`).
 - Install with the profile: `adb install-multiple -r Kamiro-x.y.z.apk Kamiro-x.y.z.dm`. A plain `adb install` leaves all the code uncompiled until Android gets to it, often the next night, and folders open twice as slowly. `adb shell dumpsys package dexopt` must say `speed-profile`, for a measure on `daily` too: `cmd package compile -m speed-profile` right after an install compiles nothing.
+- Publish, only when the owner says so: `release-notes/<version>.md`, the commit and its tag `vX.Y.Z`, then a GitHub release with the signed APK named `Kamiro.apk` (the READMEs link to that name) and its SHA-256 in the notes. Never a file, a name or an address of the owner's in a picture: the ones in `docs/screenshots/` are made of drawn landscapes on an emulator.
 - `tools/seed-tree.sh` makes the sample folder `Kamiro-seed` on the Pixel 7 Pro (3 to 4 minutes; `remove` takes it away).
 - `tools/seed-media.sh` adds `Media` (one file of each kind) and `5k` (5,000 photos, 2.5 GB: delete it after use) to `Kamiro-seed`, for previews and thumbnails.
 - `tools/test-server.sh start [folder]` starts Samba in Docker on this Mac (OrbStack), for `KAMIRO_SMB=1445 ./gradlew :app:testDebugUnitTest --tests '*Server*'` (skipped without it) and the parts server, far, farbig (2 GB) and fartour (pictures) of `test-android.py`; `far` needs a folder with `Kamiro-seed`'s Media in it. `stop` takes it away. Never the owner's real server.

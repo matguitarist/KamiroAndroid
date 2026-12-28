@@ -1,5 +1,5 @@
 # Kamiro for Android
-Kamiro on my Pixel: a file explorer for the files on the phone, with the Mac app's words and habits and the look of a current Pixel app. For personal use, sideloaded.
+Kamiro on my Pixel: a file explorer for the files on the phone, with the Mac app's words and habits and the look of a current Pixel app. Made for my own use, and public since 1.2.2: the APK is on GitHub, not on Google Play.
 
 ## Replaces
 Solid Explorer, whose look dates from the first Pixel and the Nexus 9 (owner, 2026-12-26), and Files by Google for everyday use.

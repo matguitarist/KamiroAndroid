@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.ui.platform.LocalResources
 import android.widget.Toast
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SaveScreen(items: List<Incoming>, onClose: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val work = (context.applicationContext as KamiroApp).work
     val scope = rememberCoroutineScope()
     var saving by rememberSaveable { mutableStateOf(false) }
@@ -40,8 +42,8 @@ fun SaveScreen(items: List<Incoming>, onClose: () -> Unit) {
                     if (work.save(items, folder)) {
                         // The page goes away with its message: Android says it instead.
                         work.news.value?.let(work::said)
-                        val name = Crumbs.of(folder, listOf(StorageRoot(Storage.home, context.getString(R.string.internal_storage)))).last().name
-                        Toast.makeText(context, context.getString(R.string.saved_in, name), Toast.LENGTH_LONG).show()
+                        val name = Crumbs.of(folder, listOf(StorageRoot(Storage.home, resources.getString(R.string.internal_storage)))).last().name
+                        Toast.makeText(context, resources.getString(R.string.saved_in, name), Toast.LENGTH_LONG).show()
                     } else {
                         work.problem.first { it == null }
                     }

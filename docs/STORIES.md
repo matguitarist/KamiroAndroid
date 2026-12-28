@@ -25,7 +25,7 @@ UX:
 - Surface: one activity, a back stack of screens
 - Words: "Kamiro", "Home" / « Accueil »
 - Access: with Remove animations on, screens fade instead of sliding
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: the app with the wallpaper's colors, English and French, its three copies (release, debug, test) named and striped, and a small Settings page: language, log, version. The icon is the Mac app's folder, to finish in S-043.
 
 ### S-002 Allow access to files
@@ -42,7 +42,7 @@ UX:
 - States: still off after coming back: "Kamiro can't see your files yet." / « Kamiro ne voit pas encore vos fichiers. »
 - Words: "Allow access to your files", "Allow" / « Autoriser l'accès à vos fichiers », « Autoriser »
 - Access: TalkBack reads the title, the reason, then the button
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: the page shows only while access is off, and was walked through Android's real switch: still off says so, on goes to Home at once.
 
 ### S-003 See a folder as a list
@@ -60,7 +60,7 @@ UX:
 - States: empty "This folder is empty" / « Ce dossier est vide »; can't read "Android doesn't let apps open this folder." / « Android ne permet pas aux apps d'ouvrir ce dossier. »; loading only past half a second
 - Words: second line "Yesterday · 4.2 MB" / « Hier · 4,2 Mo »; folders "12 items" / « 12 éléments »
 - Access: a row reads as one: "Report.pdf, PDF, 4.2 megabytes, yesterday"
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: first rows of 10,000 files after about 240 ms (Android's index), then the storage's own reading; no late frame when flinging in the daily build. Thumbnails come with S-025.
 
 ### S-004 Go in and back
@@ -75,7 +75,7 @@ UX:
 - Flow: tap a folder → slides in; swipe back → the folder before, the row I opened still in view
 - Surface: the back stack
 - Access: the top bar's arrow does the same as the gesture and reads "Back" / « Retour »
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: predictive back with the previous folder behind; the place in the list comes back after Back, a turn of the phone, and Android closing the app.
 
 ### S-005 Jump through the address bar
@@ -92,7 +92,7 @@ UX:
 - States: "No folder at this path." / « Aucun dossier à ce chemin. »
 - Words: "Internal storage", "Copy path", "Go to path…" / « Stockage interne », « Copier le chemin », « Aller au chemin… »
 - Access: each crumb is 48 dp tall and reads "Go to Documents" / « Aller à Documents »
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: crumbs, Copy path and Go to path… (also in the ⋮ menu, since holding the bar is easy to miss).
 
 ### S-006 Start from Home
@@ -109,7 +109,7 @@ UX:
 - States: a pinned folder that's gone is dimmed: "Not there anymore" / « N'existe plus »
 - Words: "Pinned", "Locations", "69 GB free of 256 GB" / « Épinglés », « Emplacements », « 69 Go libres sur 256 Go »
 - Access: the storage bar reads its numbers
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Pinned and Locations, with the free space Android's Storage page counts. A pin whose folder is gone is left out for now; the dimmed one comes with S-034, when pins are the person's own.
 
 ### S-007 Open a file in its app
@@ -126,7 +126,7 @@ UX:
 - States: "No app opens this kind of file." / « Aucune app n'ouvre ce type de fichier. »
 - Words: "Open with…", "Open as text" / « Ouvrir avec… », « Ouvrir comme texte »
 - Access: the menu also opens from TalkBack's actions on the row
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: FileProvider, Open with…, Share… and Copy path when holding an item. In 0.2 holding will select, and these move to the selection's menu.
 
 ### S-008 Sort a folder
@@ -141,7 +141,7 @@ UX:
 - Surface: bottom sheet (a few choices tied to one control)
 - Words: "Sort by", "Name", "Date modified", "Size", "Kind", "Folders on top" / « Trier par », « Nom », « Date de modification », « Taille », « Type », « Dossiers en haut »
 - Access: the chosen order says "selected, A to Z", not only an arrow
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: a sheet with the four orders, folders on top and hidden files; one choice for every folder until S-026.
 
 ### S-009 See changes made elsewhere
@@ -156,7 +156,7 @@ UX:
 - Flow: change outside → the row appears in its place, no flash
 - Surface: the list
 - Access: changes the person didn't make aren't announced
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: a new file shows 35 to 50 ms after it's made; pull down to refresh.
 
 ## M2 Move files (0.2.0)
@@ -169,7 +169,7 @@ Acceptance:
 - [live] Hold and drag selects a range and scrolls at the edges; Back or ✕ ends the selection.
 - [snap] The bar has Cut, Copy, Share, Move to trash and More, each at least 48 dp; the title says "3 selected · 12 MB".
 - [unit] Select all takes what the filter shows, not what it hides.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: hold, tap or drag; the top bar has Select all. The size shows when only files are selected: a folder's isn't known without reading it all.
 
 ### S-011 Cut, copy and paste
@@ -181,7 +181,7 @@ Acceptance:
 - [snap] Cut items stay dimmed until they're pasted; the bar shows how many items wait, and a tap lists them.
 - [unit] Adding from a second folder keeps the first items; ✕ empties the bar and touches no file.
 - [live] What waits in the bar is still there after the system closed Kamiro.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: each item keeps its own way, so one paste can move some and copy others. The bar follows to Home too, where it says to open a folder.
 
 ### S-012 Watch a transfer and stop it
@@ -193,7 +193,7 @@ Acceptance:
 - [unit] Each file is written under a hidden temporary name and renamed once whole; Stop, an error or a full disk leaves the originals and no half file.
 - [live] Copying 5 GB goes on with the screen off; killing the app in the middle leaves nothing broken, and the next start says what wasn't copied.
 - [unit] Not enough room is said before the first byte.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: 5 GB copied in about 20 s with the screen off; stopped and killed midway, nothing half-made stayed. What's quick (a folder, a name, the trash) doesn't wait for a transfer. There's one storage for now, so moving to another one is only checked by unit tests.
 
 ### S-013 Decide on name conflicts
@@ -204,7 +204,7 @@ Acceptance:
 - [unit] Replace sends the old file to the trash, and puts it back if the new one doesn't arrive.
 - [unit] An item can't replace itself or a folder it's in; two folders with the same name merge.
 - [snap] The sheet shows both items' picture, size and date.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: for two folders, Replace is called Merge, and a name taken inside asks again. Swiping the sheet away stops the transfer.
 
 ### S-014 Rename an item
@@ -215,7 +215,7 @@ Acceptance:
 - [unit] Refuses an empty name, "/", a name that's taken and one over 255 bytes, each with its reason under the field.
 - [unit] Changing only the case ("photo" to "Photo") works, though the phone's storage ignores case.
 - [live] Changing the extension asks first.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: in the selection's More menu.
 
 ### S-015 Make a folder or a file
@@ -225,7 +225,7 @@ Depends: S-014
 Acceptance:
 - [unit] When the name is taken, "New folder 2" is suggested.
 - [live] The new item scrolls into view, highlighted.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: the + in the top bar: folder, text file, Markdown file.
 
 ### S-016 Move to trash
@@ -236,7 +236,7 @@ Acceptance:
 - [unit] The trash is a hidden folder on the same storage, so moving to it is a rename; where each item came from is saved before it moves.
 - [live] Trashed photos leave the gallery, and come back to it when put back.
 - [unit] No question asked; Undo in the snackbar puts everything back.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: .Kamiro-trash on the phone's storage; debug and test copies have their own. 1,000 files take 8.5 s, nearly all of it Android updating its index.
 
 ### S-017 Put back or empty the trash
@@ -247,7 +247,7 @@ Acceptance:
 - [unit] Put back makes the missing folders again and keeps both when the name is taken.
 - [unit] Items older than 30 days are deleted when Kamiro opens; the page says how many days are left.
 - [live] Empty trash and Delete immediately ask first, name the action and count the items.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Trash is on Home, with the days left and where each item came from.
 
 ### S-018 Undo a change
@@ -258,7 +258,7 @@ Acceptance:
 - [unit] Each kind of change has its undo, and a batch undoes as one step.
 - [unit] Undo goes on past an item that can't go back and says which one.
 - [live] Undo stays in the folder's menu after the snackbar is gone, until Kamiro closes.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: undoing a copy or a new item puts it in the trash, never deletes it.
 
 ### S-019 Share files
@@ -268,7 +268,7 @@ Depends: S-010
 Acceptance:
 - [live] One photo, several files of different kinds, and an APK arrive in Gmail and Quick Share.
 - [unit] A folder can't be shared as it is: the bar offers Compress and share once S-033 is done.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Android's share sheet opens with several files; nothing was sent, so arriving in Gmail and Quick Share is for the owner to try.
 
 ## M3 Find (0.3.0)
@@ -281,7 +281,7 @@ Acceptance:
 - [unit] Case and accents don't matter ("ete" finds "Été"), and every word typed must match (AndroidLib's `TextSearch`).
 - [live] The first results show within 200 ms from Android's own file index; folders the index leaves out (hidden, `.nomedia`) are read after, and their results join as they come.
 - [live] Tapping a result opens it; its menu has Show in folder.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Android's index gives its first 1,000 items in about 0.1 s and all 10,000 in 0.2 to 0.3 s (debug copy); then every folder is listed, about 0.8 s in all, which found 86 items the index didn't have and dropped what was gone. Words find hidden items too. A result is held, then More, Show in folder.
 
 ### S-021 Narrow a search
@@ -291,7 +291,7 @@ Depends: S-020
 Acceptance:
 - [unit] Images, Videos, Audio, Documents, Archives, Apps and Folders cover the usual extensions; chips add up.
 - [live] Chips work with nothing typed: every video over 100 MB, biggest first.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Date and Size are menus, the seven kinds add up. The latest first, or the largest once a size is chosen; the sort button changes it. Without words, hidden files, caches and folders stay out.
 
 ### S-022 Filter this folder
@@ -301,7 +301,7 @@ Depends: S-003
 Acceptance:
 - [live] 10,000 rows filter with no dropped frame.
 - [live] One tap widens the same words to the whole phone.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: every letter answers at once, but not without a late frame: one or two per letter over 10,000 files, 24 ms at worst once Android has compiled the app, 60 ms on a copy just installed.
 
 ### S-023 See recent files
@@ -311,7 +311,7 @@ Depends: S-006
 Acceptance:
 - [unit] Newest first, 30 days, without hidden files, app caches or the trash.
 - [live] A new screenshot or download shows the next time I see Home; See all opens the whole list by day.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: the 12 latest files with their pictures, updated by itself; See all is the search with Last 30 days, cut into days then months. A file counts from the day it arrived, even with an old date of its own.
 
 ### S-024 Browse by kind
@@ -321,7 +321,7 @@ Depends: S-021
 Acceptance:
 - [live] Each kind opens the search with its chip on, so selecting and sorting work the same.
 - [snap] Six tiles in one glance, in both languages, at font scale 1.3.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: six tiles that open the search with their chip on.
 
 ## M4 See files (0.4.0)
@@ -333,7 +333,7 @@ Depends: S-003
 Acceptance:
 - [live] Photos, videos, PDFs, APKs and album covers have thumbnails, in the list too, loaded only for what's on screen and kept on disk.
 - [live] A folder of 5,000 photos scrolls at 120 Hz on the Pixel 10 Pro XL.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Thumbnails for photos, videos, PDFs, APKs and album covers, in lists, icons, search and Home, kept in the app's cache (300 MB at most). Four sizes, by pinch or by a slider in Sort and view. On the Pixel 7 Pro (120 Hz, optimized copy), a folder of 5,000 photos of 12 megapixels scrolls with 1.2% late frames while its thumbnails are made, 0.4% after. Not measured on the Pixel 10 Pro XL.
 
 ### S-026 Remember each folder's view
@@ -343,7 +343,7 @@ Depends: S-008, S-025
 Acceptance:
 - [unit] Saved per folder with a default for the rest; Pictures starts as icons, others as a list.
 - [unit] A folder renamed or moved in Kamiro keeps its view.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Sort and view changes only the folder it's opened in; "Use for the other folders" makes it the default, "Go back to the usual view" undoes it. Folders under DCIM, Pictures and Movies start as icons, the latest first. Hidden files stay one choice for every folder. Searches for images or videos show icons too.
 
 ### S-027 Preview pictures and videos
@@ -354,7 +354,7 @@ Acceptance:
 - [live] Pinch, double-tap and swipe down to close; the picture grows from its row and goes back to it.
 - [live] Share, Open with, Properties and Move to trash work from the preview; trashing shows the next one.
 - [live] HEIC, WebP, GIF and very large pictures show without running out of memory.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Up to its own pixels and twice that: once the fingers are still, the part in view is read again from the file (`PictureDetail`). A picture of 192 megapixels: 380 to 420 MB for the whole app, debug copy. Videos play with Android's own player: the one that was tapped starts at once, one that's swiped to waits. What Android can't show (SVG, TIFF, some AVI) says so or opens in another app.
 
 ### S-028 Preview PDFs and text
@@ -365,7 +365,7 @@ Acceptance:
 - [live] A 300-page PDF opens on its first page at once and scrolls smoothly.
 - [unit] Text over 1 MB shows its start and says so; UTF-8, UTF-16 and Latin-1 read right.
 - [snap] Markdown is laid out with AndroidLib's `:markdown`.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: A page of its own, not in the row of pictures. PDFs zoom to four times; pages are drawn at 2,400 pixels wide at most. A PDF with a password opens in another app. Markdown over 200,000 letters is shown as it's written. "Open as text" reads any file here.
 
 ### S-029 Open Properties
@@ -375,7 +375,7 @@ Depends: S-010
 Acceptance:
 - [unit] For a photo its size in pixels, camera and date taken; for an APK its app, version and package; for several items their total.
 - [live] Holding a value copies it; SHA-256 is worked out only when asked.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: From a selection's menu, a folder's menu, a preview or the reading page. Also a video's length and size, a song's title, artist and album, and the version of an app already on the phone. Seen, not timed by a script: holding a value.
 
 ### S-030 See folder sizes
@@ -385,7 +385,7 @@ Depends: S-003
 Acceptance:
 - [unit] Links aren't followed; leaving the folder stops the work; a folder that keeps changing is measured again only after ten times what the last measure took.
 - [live] Sorting by size reorders once the sizes are in, without the list jumping under my finger.
-Status: built 2026-12-26, waits on the owner's look
+Status: done, built 2026-12-26, approved by the owner 2026-12-28
 Built: Measured one folder after the other, for as long as the folder is on screen (`FolderSizes`). One that Android keeps partly closed shows no size rather than a wrong one. The new order waits until the list is still: the code does it, no script checks it.
 
 ## M5 Archives and order (0.5.0)
@@ -397,7 +397,7 @@ Depends: S-007, S-011
 Acceptance:
 - [unit] Names in UTF-8 and older encodings read right; a zip over 4 GB works.
 - [live] A zip with a password asks for it; a wrong one says so.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: A tap on a zip opens it like a folder, a zip inside a zip too. A file in it opens from a copy only Kamiro sees, gone after a day; so such a picture has no Trash and no Properties. macOS's own notes (`__MACOSX`) aren't shown. The password is asked once for each zip, and never kept past the app.
 
 ### S-032 Extract an archive
@@ -407,7 +407,7 @@ Depends: S-012
 Acceptance:
 - [unit] Entries that point outside the folder ("../") are refused, and the total size is checked against the room left before starting.
 - [unit] Several items at the top of the zip go into a folder named after it; a single one doesn't get an extra folder.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: From the zip's page or the selection's menu, next to the zip or anywhere with "Extract to…". A damaged file is named and the others still come out; a zip with items that would land outside its folder isn't extracted as a whole.
 
 ### S-033 Compress items
@@ -417,7 +417,7 @@ Depends: S-012
 Acceptance:
 - [unit] One file gives "report.zip", not "report.pdf.zip"; a folder keeps its whole name.
 - [live] Kamiro on the Mac opens the zip, French names included.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: Locked with AES-256. 7-Zip opens those; the Mac's `ditto` doesn't ("Unknown compression type"), and Finder wasn't tried. File names in a locked zip stay readable. A zip without a password was opened on the Mac with `ditto` and `unzip`, French names included; Kamiro for Mac extracts with the same `ditto`, so it opens those and not the locked ones.
 
 ### S-034 Pin folders to Home
@@ -427,7 +427,7 @@ Depends: S-006
 Acceptance:
 - [live] Pin to Home from a folder's menu; drag to reorder, and Unpin. A pinned folder that's gone is dimmed: "Not there anymore".
 - [unit] Renaming or moving a pinned folder in Kamiro keeps its pin.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: "Pin to Home" is in the folder's menu and in the selection's. "Edit" beside Pinned turns it into a list to drag by the handle; TalkBack gets Move up and Move down, not tried with it.
 
 ### S-035 Rename several items at once
@@ -437,7 +437,7 @@ Depends: S-014, S-018
 Acceptance:
 - [unit] The same rules and test cases as Kamiro for Mac (new name, find and replace, case, date, number), extensions left alone, taken names marked.
 - [unit] One Undo puts every name back.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: A page of its own, with the Mac's rules. Android keeps no creation date, so the date is the one the file was changed.
 
 ### S-036 Copy to and Move to
@@ -447,7 +447,7 @@ Depends: S-011, S-034
 Acceptance:
 - [unit] The sheet lists pins, then the last five destinations, then Other….
 - [live] New folder is there in the sheet too.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: In the selection's menu. A tap on a folder sends at once, its arrow looks inside first.
 
 ## M6 System and polish (1.0.0)
@@ -459,7 +459,7 @@ Depends: S-030, S-016
 Acceptance:
 - [unit] The parts add up to the total; what apps keep for themselves shows as one part, "Apps and system".
 - [live] A folder's page goes down a level on tap and up on Back; items can be trashed from there.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: The ring on the storage's tile opens it, and "Disk usage" in any folder's menu. The trash counts as one part, by its own name. Android has no way to say what one app takes without another permission, so apps and Android stay one part.
 
 ### S-038 Save here from other apps
@@ -469,7 +469,7 @@ Depends: S-011
 Acceptance:
 - [live] Share › Kamiro asks where, and saves with the file's real name.
 - [live] An app that asks for a file can take one from Kamiro.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: Share › Kamiro opens a sheet over the other app and stays until all is written. Tried with Chrome, which was handed one file, then two. Android 17 sends apps that ask for a file to its own picker first: Kamiro is there under "Browse files in other apps". While choosing, files of another kind are faded.
 
 ### S-039 Use an SD card or USB drive
@@ -480,7 +480,7 @@ Acceptance:
 - [live] Browse and copy both ways on a USB-C drive in exFAT; pulling it out during a copy says what wasn't copied.
 - [live] Eject opens Android's own page when an app isn't allowed to do it.
 - [unit] The trash is on the drive itself; a drive that can't be written to says so.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: Tried with an SD card that Android simulates (FAT): browsing, both ways, its own trash, Undo, taken out during a move. A real USB drive hasn't been tried. Search covers the phone's storage only. Android doesn't tell apps of a drive it can't read.
 
 ### S-040 Settings
@@ -490,7 +490,7 @@ Depends: S-001
 Acceptance:
 - [unit] Theme: System, Light or Dark. Color: the wallpaper's (the default) or one of the Mac apps' ten accents (AppShellKit's `AccentOption.all`), with the same values. Text is readable (4.5:1) in each. Built early, 2026-12-26, at the owner's request.
 - [live] The app lock also hides Kamiro in the recent apps (AndroidLib's `AppLock`).
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: Hidden files and folders on top are the same switches as in a folder's view sheet. Trash: 7, 30 or 90 days. The lock closes again after a minute away. Turning it on and unlocking weren't tried: the test phone has no screen lock.
 
 ### S-041 Fast from the first tap
@@ -511,7 +511,7 @@ Acceptance:
 - [live] Selecting, pasting and undoing work with TalkBack alone.
 - [snap] Font scale 1.3 in French cuts nothing off.
 - [live] With a keyboard: Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z, F2 and Delete.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: Keyboard: also Ctrl+A, Ctrl+F, arrows, Space to select, Enter to open; Android lists them (Search key and /). TalkBack: every control on Home, Settings, a folder, a selection and Disk usage has words, and rows can be opened and held. A session with TalkBack's own gestures needs a person's fingers: scripts go past them.
 
 ### S-043 App icon
@@ -520,7 +520,7 @@ Screens: launcher
 Depends: S-001
 Acceptance:
 - [snap] Drawn from the Mac app's `Icon/AppIcon.icon`; the adaptive and themed (one-color) versions read well at 48 dp.
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: The Mac's folder, smaller to leave air in the circle, its arrow a quarter bigger. In one color the arrow is cut right through.
 
 ### S-044 Release 1.0 on my Pixel
@@ -596,7 +596,7 @@ UX:
 - States: the right side is kept while another page covers it and when the phone is turned upright; nothing to do, the words say only "1 item"
 - Words: "Move 1 item to Photos" / « Déplacer 1 élément vers Photos », "Paste on the left" / « Coller à gauche »
 - Access: Cut then Paste on the left or right does the same without dragging; Back and a keyboard's keys are for the side last touched
-Status: built 2026-12-27, waits on the owner's look
+Status: done, built 2026-12-27, approved by the owner 2026-12-28
 Built: From 840 dp (a phone on its side, a tablet), once the left side is in a folder. Holding an item then going sideways carries it; up or down still selects a range; an item already selected is carried whichever way. Checked on the Pixel 7 Pro, never on a tablet. Dragging: 1 late frame of 284. Opening a folder: 15 late of 473 in twelve changes of page, the late frame of S-041.
 
 ## M8 Everyday use (1.2.0)
@@ -616,7 +616,7 @@ UX:
 - States: the place it's in is lit, and only closes the panel; a pinned folder that's gone is dimmed; a server says "Can't be reached"; choosing a file for another app, no trash
 - Words: "Places" / « Raccourcis » (spoken), "Home" / « Accueil », and Home's own words for the rest
 - Access: TalkBack reads nothing of the panel while it's closed; its two groups are headings
-Status: built 2026-12-28, waits on the owner's look
+Status: done, built 2026-12-28, approved by the owner 2026-12-28
 Built: asked for by the owner after a day with 1.1. Locations come before the pinned folders: on a phone on its side, only the first few fit. Folders open as smoothly as before (2 to 3% late frames, optimized, with and without it).
 
 ## Later

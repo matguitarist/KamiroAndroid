@@ -1,5 +1,12 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -153,9 +160,13 @@ fun ItemList(
     val moving by rememberUpdatedState(onMoving)
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress || drag.active }.collect { moving(it) } }
 
+    val arrival = rememberArrival(list)
+
     @Composable
     fun Item(at: Int) {
         val item = items[at]
+        val isHere by remember(at) { derivedStateOf { arrival.isHere(cells.ofItem(at)) } }
+        if (!isHere) return Spacer(Modifier.height(with(LocalDensity.current) { arrival.height.toDp() }.coerceAtLeast(64.dp)))
         if (item.isFolder) LaunchedEffect(item.path, item.modified, view.showHidden) { onCount(item) }
         val state = ItemState(
             counts[item.path], if (item.isFolder) sizes[item.path] else item.size,
@@ -164,7 +175,9 @@ fun ItemList(
         )
         val onClick = { if (selection.isEmpty) onOpen(item) else onSelect(selection.toggling(item)) }
         val onHold = { onSelect(selection.toggling(item)) }
-        if (icons) ItemCell(item, state, big = view.iconSize == IconSize.Huge, onClick, onHold) else ItemRow(item, state, onClick, onHold)
+        Box(Modifier.onSizeChanged { arrival.height = it.height }, propagateMinConstraints = true) {
+            if (icons) ItemCell(item, state, big = view.iconSize == IconSize.Huge, onClick, onHold) else ItemRow(item, state, onClick, onHold)
+        }
     }
 
     LazyVerticalGrid(
@@ -187,6 +200,37 @@ fun ItemList(
             items(from, starts.getOrElse(n + 1) { items.size })
         }
     }
+}
+
+/**
+ * The rows of a list that opens come a few per frame, from the first in view: all at once, with the page around them, they
+ * made its first frame late. Nobody sees it: the page is still under the one that leaves, or barely there itself. Until
+ * then a row is an empty space, as high as rows are ([height], in pixels), so the list comes back to its place.
+ */
+private class Arrival(private val first: Int, height: Int) {
+    private var here by mutableIntStateOf(0)
+    var height = height
+
+    fun isHere(cell: Int) = cell - first < here
+
+    suspend fun run(list: LazyGridState) {
+        do {
+            withFrameNanos { }
+            here += PER_FRAME
+        } while (here < list.layoutInfo.visibleItemsInfo.size)
+        here = Int.MAX_VALUE
+    }
+
+    private companion object {
+        const val PER_FRAME = 3
+    }
+}
+
+@Composable
+private fun rememberArrival(list: LazyGridState): Arrival {
+    val arrival = rememberSaveable(saver = Saver({ it.height }, { Arrival(list.firstVisibleItemIndex, it) })) { Arrival(list.firstVisibleItemIndex, 0) }
+    LaunchedEffect(arrival) { arrival.run(list) }
+    return arrival
 }
 
 /** What a row says about an item, beside the item itself. [size] of a folder is known once it's measured. */

@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.matguitarist.kamiro"
         minSdk = 33
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.2.0"
+        versionCode = 9
+        versionName = "1.2.1"
         // The release's name; debug and test copies set their own below.
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }

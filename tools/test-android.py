@@ -1658,6 +1658,31 @@ def add_server():
     wait("Media", 8)
 
 
+def returns():
+    """A long folder comes back to the very same place, as rows and with large text."""
+    long = f"{MOVES}/Long"
+    fresh()
+    sh(f"mkdir '{long}'; cd '{long}'; for n in $(seq 10 69); do mkdir Folder$n; done")
+    seen = lambda: [(spoken.split(",")[0], box) for _, spoken, tag, box in screen() if tag == "item" and spoken]
+    try:
+        for scale in ("1.0", "1.3"):
+            sh(f"settings put system font_scale {scale}"); time.sleep(1)
+            for where, swipes in (("in the middle", 2), ("at the end", 9)):
+                start(long)
+                for _ in range(swipes):
+                    sh("input swipe 540 1800 540 700 300"); time.sleep(0.7)
+                time.sleep(0.8)
+                before = seen()
+                x, y = [(b[0] + b[2]) // 2 for _, b in before][3], [(b[1] + b[3]) // 2 for _, b in before][3]
+                sh(f"input tap {x} {y}"); time.sleep(1)
+                check(not items(), f"text {scale}, {where}: into {before[3][0]}", items())
+                back()
+                check(until(lambda: seen() == before), "and back to the same rows, at the same place", (before[:2], seen()[:2]))
+    finally:
+        sh("settings put system font_scale 1.0")
+        fresh()
+
+
 def places():
     """The panel of places, from any folder."""
     B = f"{MOVES}/B"
@@ -2046,7 +2071,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "places": places, "farbig": far_big, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "places": places, "returns": returns, "farbig": far_big, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")

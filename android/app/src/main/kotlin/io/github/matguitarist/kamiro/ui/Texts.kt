@@ -1,5 +1,7 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.ui.platform.LocalResources
+import android.util.LruCache
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.Formatter
@@ -18,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.matguitarist.kamiro.R
 import io.github.matguitarist.kamiro.model.FileItem
@@ -32,9 +33,31 @@ import java.util.Locale
 
 /** "4.2 MB". Android says "2 octet(s)" in French under a kilobyte, so those are ours. */
 @Composable
-fun sizeText(bytes: Long): String =
-    if (bytes < 1000) pluralStringResource(R.plurals.bytes, bytes.toInt(), bytes.toInt())
-    else Formatter.formatShortFileSize(LocalContext.current, bytes)
+fun sizeText(bytes: Long): String {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    return Written.text(LocalConfiguration.current.locales[0], "size", bytes) {
+        if (bytes < 1000) resources.getQuantityString(R.plurals.bytes, bytes.toInt(), bytes.toInt())
+        else Formatter.formatShortFileSize(context, bytes)
+    }
+}
+
+/** "12 items". */
+@Composable
+fun countText(items: Int): String {
+    val resources = LocalResources.current
+    return Written.text(LocalConfiguration.current.locales[0], "items", items.toLong()) { resources.getQuantityString(R.plurals.items, items, items) }
+}
+
+/** Texts already written: Android takes half a millisecond for each, and a folder needs one for every row in one frame. */
+private object Written {
+    private val texts = LruCache<Triple<Locale, String, Long>, String>(2_000)
+
+    fun text(locale: Locale, kind: String, amount: Long, write: () -> String): String {
+        val key = Triple(locale, kind, amount)
+        return texts[key] ?: write().also { texts.put(key, it) }
+    }
+}
 
 /** The time for today, "Yesterday", the day this year, or the full date. */
 @Composable

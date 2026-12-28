@@ -32,7 +32,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +53,7 @@ private fun spokenText(item: FileItem, state: ItemState, amounts: List<String>, 
 /** How many items a folder holds and what they weigh, or a file's size. */
 @Composable
 private fun amounts(item: FileItem, state: ItemState): List<String> = listOfNotNull(
-    if (item.isFolder) state.count?.let { pluralStringResource(R.plurals.items, it, it) } else null,
+    if (item.isFolder) state.count?.let { countText(it) } else null,
     // An empty folder has said so already.
     state.size?.takeIf { it > 0 || !item.isFolder }?.let { sizeText(it) },
 )

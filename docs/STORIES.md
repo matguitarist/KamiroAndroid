@@ -500,8 +500,8 @@ Depends: S-006, S-025
 Acceptance:
 - [live] Cold start to Home under 500 ms on the Pixel 10 Pro XL; a baseline profile covers Home, a folder and a preview.
 - [live] The folder transition drops no frame.
-Status: in progress, the profile is in and the late frame is left
-Built: On the Pixel 7 Pro, optimized copy: 209 ms cold with the profile, 246 ms without. The profile covers all of Kamiro's own code. Not met: about one frame is late each time a folder opens (11 of 450 in twelve changes of page). Not measured on the Pixel 10 Pro XL.
+Status: built 2026-12-28 (1.2.1), waits on the owner's look
+Built: On the Pixel 7 Pro, optimized copy: 209 ms cold with the profile, 246 ms without. The profile covers all of Kamiro's own code. 1.2.1 is installed with its profile, so it's compiled from the first launch, and rows come a few per frame: coming back to a folder starts with a frame of 19 to 26 ms, where it was 34 to 49 compiled and 55 to 75 as 1.2.0 was installed. "No frame" isn't met: that first one, before anything moves, is still over 8 ms. Not measured on the Pixel 10 Pro XL.
 
 ### S-042 Everyone can use it
 As the user, every screen works with TalkBack, large text and a keyboard, in both languages.

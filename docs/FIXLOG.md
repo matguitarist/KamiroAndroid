@@ -77,3 +77,9 @@ Symptom: found by the drive test. The card pulled out during a copy, a hidden `.
 Cause: Android ends an app that has a file open on a drive it takes away. Opened again with the drive still out, Kamiro didn't find the copy, and forgot it.
 Fix: `FileWork` keeps a copy on an absent drive in its list of leftovers, as it did for servers, and removes it when the drive is back.
 Rule: "it isn't there" on a drive that's out isn't "it's gone". Test a pulled drive with Kamiro closed by Android too: it happens about one time in four.
+
+## 2026-12-28 The first frame of a folder was late, and so were the measures
+Symptom: opening a folder, or coming back to one, began with a frame of 60 to 75 ms on the Pixel 7 Pro.
+Cause: two. An app installed by `adb install` isn't compiled at all (`status=verify`) until Android gets to it, and the measures were made in that state. Compiled, 34 to 49 ms were left: every row in view built in the page's first frame, 13% of it spent writing "36 bytes" and "3 items".
+Fix: installed with its `.dm` profile, compiled from the first launch. `ItemList` brings its rows three per frame (`Arrival`), hidden by the motion between pages; `Texts.kt` keeps the sizes and counts already written. 19 to 26 ms are left, the page itself.
+Rule: look at the `dexopt` status before believing a measure. Record the late frame (`atrace`, `simpleperf`: the `daily` copy allows it) before guessing at it.

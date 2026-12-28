@@ -548,7 +548,7 @@ UX:
 - Words: "Add a server" / « Ajouter un serveur », "Leave both empty to go in as a guest." / « Laissez les deux vides pour entrer comme invité. », "Remove “Tower” from Kamiro?" / « Retirer « Tower » de Kamiro ? »
 - Access: Next goes from field to field, Done connects; errors are read out; the password can be shown
 Status: built 2026-12-28, waits on the owner's look
-Built: smbj 0.15.0 (approved 2026-12-28), SMB 2 and 3, encryption when the server wants it. Checked with Samba 4.23 in Docker, not yet with the owner's Unraid. A server that announced itself is found again when its address changes.
+Built: smbj 0.15.0 (approved 2026-12-28), SMB 2 and 3, encryption when the server wants it. Checked with Samba 4.23 in Docker; the owner connected their Unraid server and a Windows PC on 2026-12-28, without issues. A server that announced itself is found again when its address changes.
 
 ### S-046 Browse my server
 As the user, I go through the shares like any folder.

@@ -158,9 +158,9 @@ class FileWork(
         job(turn) {
             journal.read()?.let { cut ->
                 AppLog.w("Work", "A transfer was cut short: ${cut.left.size} items left")
-                // A server may be out of reach now: its unfinished copy goes when it's back.
+                // A server may be out of reach now, or the drive still out: the unfinished copy goes when it's back.
                 val part = cut.part
-                if (part?.isOnServer == true) keepLeftovers(listOf(part))
+                if (part != null && (part.isOnServer || isUnplugged(part.toString()))) keepLeftovers(listOf(part))
                 journal.clean(cut, disk)
                 if (cut.left.isNotEmpty()) interrupted.value = cut
             }

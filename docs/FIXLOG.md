@@ -71,3 +71,9 @@ Symptom: a file moved to a server, and nothing moved on screen anymore. Found by
 Cause: `FolderSizes.changed` went up from a path with `substringBeforeLast('/')` until it was empty. "/a/b" ends at "", but "smb://tower/a" ends at "smb:", which has no "/" and stays as it is for ever.
 Fix: server paths aren't measured, so they're skipped. The phone's search skips them too.
 Rule: a loop that climbs a path stops when a step changes nothing. A path isn't always the phone's: whatever listens to `FileWork.changed` says which ones it's for.
+
+## 2026-12-28 An unfinished copy stayed on a drive for good
+Symptom: found by the drive test. The card pulled out during a copy, a hidden `.Kamiro-copy-…` stayed on it once it was back.
+Cause: Android ends an app that has a file open on a drive it takes away. Opened again with the drive still out, Kamiro didn't find the copy, and forgot it.
+Fix: `FileWork` keeps a copy on an absent drive in its list of leftovers, as it did for servers, and removes it when the drive is back.
+Rule: "it isn't there" on a drive that's out isn't "it's gone". Test a pulled drive with Kamiro closed by Android too: it happens about one time in four.

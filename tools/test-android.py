@@ -811,6 +811,12 @@ def spoken():
 def drive():
     """An SD card that Android simulates: browse, copy both ways, its own trash, pulled out during a copy. Taken away at the end."""
     A = f"{MOVES}/A"
+
+    def to_end():
+        """The last rows, clear of the gesture bar: holding a finger on it opens Google."""
+        for _ in range(3):
+            sh("input swipe 540 1800 540 500 200"); time.sleep(0.6)
+
     fresh()
     try:
         sh("sm set-virtual-disk true")
@@ -852,7 +858,7 @@ def drive():
             sh("settings put system user_rotation 0")
             time.sleep(1.5)
         start(root)
-        sh("input swipe 540 1700 540 900 300"); time.sleep(0.8)
+        to_end()
         hold("one.txt"); tap("trash")
         wait("1 item moved to the trash")
         check(".Kamiro-trash-test" in names(root) and "one.txt" not in names(root), "its trash is on the drive itself", names(root))
@@ -860,7 +866,7 @@ def drive():
         check(until(lambda: "one.txt" in names(root)), "Undo", names(root))
         start(root)
         # Android makes its own folders on a new card: Sub is below them.
-        sh("input swipe 540 1700 540 900 300"); time.sleep(0.8)
+        to_end()
         hold("Sub"); tap("cut")
         start(f"{MOVES}/B"); tap("paste")
         check(until(lambda: names(f"{MOVES}/B") == ["Sub"] and "Sub" not in names(root)), "moved back to the phone", names(root))
@@ -880,9 +886,15 @@ def drive():
             check(any("the drive was taken out" in n[0] for n in screen() if n[0]), "and why", [n[0] for n in screen() if n[0]])
             tap("OK"); time.sleep(0.6)
             shot("drive-gone")
+        if not sh(f"pidof {PKG}").strip():
+            # Android ends an app that has a file open on a drive it takes away. Opened again with the drive still out.
+            print("     Android closed Kamiro")
+            launch(); time.sleep(1.5)
+            shot("drive-closed")
         sh(f"sm mount {volume}")
         until(lambda: " mounted " in sh("sm list-volumes public"), 20)
         time.sleep(2)
+        until(lambda: not any("Kamiro-copy" in name for name in names(root)), 5)
         there = names(root)
         check(all(name in there or name in left for name in ("Big1.bin", "Big2.bin", "Big3.bin")), "nothing is lost", (left, there))
         check(not any("Kamiro-copy" in name for name in there), "and no unfinished copy stays", there)

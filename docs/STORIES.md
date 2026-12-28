@@ -581,7 +581,7 @@ UX:
 - Words: "A server has no trash. This can’t be undone." / « Un serveur n’a pas de corbeille. Cette action est irréversible. »
 - Access: as the phone's folders
 Status: built 2026-12-28, needs the owner's server for the last line
-Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). Not compared with Solid Explorer yet. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
+Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). On the owner's phone, 900 MB took about 8 seconds (some 112 MB/s) on 2026-12-28. Not compared with Solid Explorer yet. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
 
 ### S-048 Two folders side by side
 As the user, with the phone on its side, or on a tablet, I see two folders and drag between them.

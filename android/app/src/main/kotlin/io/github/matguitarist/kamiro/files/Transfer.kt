@@ -1,11 +1,11 @@
 package io.github.matguitarist.kamiro.files
 
+import io.github.matguitarist.kamiro.server.pathOf
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 import java.nio.file.Path
-import java.nio.file.Paths
 
 enum class Way { Copy, Move }
 
@@ -68,14 +68,19 @@ class Transfer(
     private var standing: Choice? = null
 
     suspend fun run(loads: List<Load>, into: Path): Outcome {
-        if (!disk.isFolder(into)) return Outcome(failures = listOf(Failure(into.fileName?.toString() ?: "/", Reason.Gone)))
+        val name = into.fileName?.toString() ?: "/"
+        try {
+            if (!disk.exists(into) || !disk.isFolder(into)) return Outcome(failures = listOf(Failure(name, Reason.Gone)))
+        } catch (error: IOException) {
+            return Outcome(failures = listOf(Failure(name, reasonOf(error))))
+        }
         val placed = mutableListOf<Path>()
         var halted = false
         try {
             state = state.copy(items = loads.size)
             progress(state)
             val sizes = loads.map { load ->
-                val path = Paths.get(load.path)
+                val path = pathOf(load.path)
                 if (disk.exists(path) && isCopied(path, load.way, into)) disk.measure(path, stopped) else 0L
             }
             val needed = sizes.sum()
@@ -86,13 +91,16 @@ class Transfer(
             for ((at, load) in loads.withIndex()) {
                 if (stopped()) throw Stopped()
                 val before = state.bytesDone
-                place(Paths.get(load.path), load.way, into, more = at < loads.lastIndex)?.let { placed.add(it) }
+                place(pathOf(load.path), load.way, into, more = at < loads.lastIndex)?.let { placed.add(it) }
                 journal?.done(at)
                 state = state.copy(itemsDone = at + 1, bytesDone = before + sizes[at])
                 progress(state)
             }
         } catch (_: Stopped) {
             halted = true
+        } catch (error: IOException) {
+            // Before the first item: a server that doesn't answer.
+            failures += Failure(loads.first().path.substringAfterLast('/'), reasonOf(error))
         } finally {
             journal?.end()
         }
@@ -183,10 +191,16 @@ class Transfer(
             }
             throw error
         }
-        aside?.let { changes += Change.ToTrash(it) }
+        aside?.let { old ->
+            try {
+                if (trash.settle(old)) changes += Change.ToTrash(old)
+            } catch (error: IOException) {
+                failures += Failure(name, reasonOf(error))
+            }
+        }
         if (way == Way.Copy) {
             changes += Change.Made(target)
-        } else if (!disk.exists(source)) {
+        } else if (isGone(source)) {
             changes += Change.Moved(source, target)
         } else {
             // The copy is whole and on the disk: now the original can go.
@@ -199,6 +213,13 @@ class Transfer(
             }
         }
         return target
+    }
+
+    /** A server that stopped answering hasn't let go of the original. */
+    private fun isGone(source: Path): Boolean = try {
+        !disk.exists(source)
+    } catch (_: IOException) {
+        false
     }
 
     /** Brings what's in [source] into [target], one item at a time: a name taken inside asks again. */

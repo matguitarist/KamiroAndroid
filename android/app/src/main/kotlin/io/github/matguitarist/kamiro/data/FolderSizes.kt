@@ -1,10 +1,10 @@
 package io.github.matguitarist.kamiro.data
 
+import io.github.matguitarist.kamiro.server.pathOf
 import java.io.IOException
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.ConcurrentHashMap
@@ -31,7 +31,7 @@ class FolderSizes(private val now: () -> Long = { System.nanoTime() / 1_000_000 
     suspend fun measure(path: String): FolderSize? = withContext(Dispatchers.IO) {
         val start = now()
         known[path]?.let { if (start - it.at < REST * it.took) return@withContext it.size }
-        val size = walk(Paths.get(path)) ?: return@withContext null
+        val size = walk(pathOf(path)) ?: return@withContext null
         known[path] = Known(size, now(), now() - start)
         size
     }
@@ -39,6 +39,8 @@ class FolderSizes(private val now: () -> Long = { System.nanoTime() / 1_000_000 
     /** Something changed at these paths: what holds them is measured again at the next ask. */
     fun changed(paths: List<String>) {
         for (path in paths) {
+            // Servers aren't measured, and "smb:" has nothing above it.
+            if (!path.startsWith("/")) continue
             var at = path
             while (at.length > 1) {
                 known.computeIfPresent(at) { _, old -> Known(old.size, Long.MIN_VALUE / 2, 0) }

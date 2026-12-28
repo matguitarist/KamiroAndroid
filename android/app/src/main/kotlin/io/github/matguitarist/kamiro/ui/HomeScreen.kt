@@ -1,5 +1,14 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Add
+import io.github.matguitarist.kamiro.model.ServerAddress
+import io.github.matguitarist.kamiro.model.Server
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -111,6 +120,9 @@ fun HomeScreen(
     val settings = app.settings
     val picking = LocalPicking.current
     val drives by app.drives.all.collectAsStateWithLifecycle()
+    val servers by app.servers.all.collectAsStateWithLifecycle()
+    val answering by app.servers.answering.collectAsStateWithLifecycle()
+    var removing by remember { mutableStateOf<Server?>(null) }
     val pins by settings.pins.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(page == "home-edit") }
     var gone by remember { mutableStateOf(emptySet<String>()) }
@@ -126,9 +138,10 @@ fun HomeScreen(
         work.refreshTrash()
         onPauseOrDispose { }
     }
+    LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { app.servers.look() } }
     LaunchedEffect(pins, owner) {
         // Again each time Home comes back: a folder can go, and come back.
-        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { gone = withContext(Dispatchers.IO) { pins.filterNotTo(HashSet()) { File(it).isDirectory } } }
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { gone = withContext(Dispatchers.IO) { pins.filterNotTo(HashSet()) { ServerPath.isOne(it) || File(it).isDirectory } } }
     }
     BackHandler(editing) { editing = false }
     LocalHalf.current?.TellPreview(actions.previewing != null)
@@ -188,13 +201,62 @@ fun HomeScreen(
                         }
                     }
                 }
+                servers.forEach { server ->
+                    ServerTile(
+                        server, answering[server.host], canChange = picking == null, onClick = { pages.folder(server.path, null) },
+                        onEdit = { pages.server(server.host) }, onRemove = { removing = server },
+                    )
+                }
                 if (picking == null) TrashTile(trashed.size, onOpenTrash)
+            }
+            if (picking == null) TextButton({ pages.server(null) }, Modifier.padding(top = 4.dp).offset(x = (-12).dp).testTag("add-server")) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.server_add))
             }
             Spacer(Modifier.size(LocalBars.current.room))
         }
     }
     }
     ItemDialogs(work, actions) { }
+    removing?.let { server ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            modifier = Modifier.tagged(),
+            title = { Text(stringResource(R.string.server_remove_title, server.name)) },
+            text = { Text(stringResource(R.string.server_remove_hint)) },
+            confirmButton = { TextButton({ app.servers.forget(server); removing = null }, Modifier.testTag("remove")) { Text(stringResource(R.string.remove)) } },
+            dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** A server, and whether it can be reached: null while it's asked. */
+@Composable
+private fun ServerTile(server: Server, isThere: Boolean?, canChange: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Surface(onClick, Modifier.fillMaxWidth().testTag("server"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.heightIn(min = 72.dp).padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Dns, null, Modifier.size(28.dp), tint = if (isThere == false) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(server.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                Text(
+                    if (isThere == false) stringResource(R.string.server_unreachable) else ServerAddress(server.address, server.port).toString(),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (canChange) Box {
+                IconButton({ menu = true }, Modifier.testTag("server-more")) {
+                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_named, server.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DropdownMenu(menu, { menu = false }, Modifier.tagged()) {
+                    DropdownMenuItem({ Text(stringResource(R.string.edit)) }, { menu = false; onEdit() }, Modifier.testTag("edit-server"))
+                    DropdownMenuItem({ Text(stringResource(R.string.remove)) }, { menu = false; onRemove() }, Modifier.testTag("remove-server"))
+                }
+            }
+        }
+    }
 }
 
 /** Looks like the field it opens. */

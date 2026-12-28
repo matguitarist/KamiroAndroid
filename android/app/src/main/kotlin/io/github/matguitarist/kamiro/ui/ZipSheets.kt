@@ -93,7 +93,7 @@ fun CompressSheet(asked: Compressing, work: FileWork, onDone: () -> Unit, onClos
 }
 
 @Composable
-private fun PasswordField(text: String, onText: (String) -> Unit, label: String, modifier: Modifier = Modifier, wrong: String? = null, onDone: () -> Unit) {
+fun PasswordField(text: String, onText: (String) -> Unit, label: String, modifier: Modifier = Modifier, wrong: String? = null, onDone: () -> Unit) {
     var seen by rememberSaveable { mutableStateOf(false) }
     // A zip isn't an account: the phone's password manager has nothing to offer here, nor to save.
     val view = LocalView.current

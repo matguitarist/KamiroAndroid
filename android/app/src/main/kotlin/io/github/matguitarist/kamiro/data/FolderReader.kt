@@ -1,5 +1,9 @@
 package io.github.matguitarist.kamiro.data
 
+import io.github.matguitarist.kamiro.server.Trouble
+import io.github.matguitarist.kamiro.server.ServerTrouble
+import io.github.matguitarist.kamiro.server.ServerPath
+import io.github.matguitarist.kamiro.server.pathOf
 import android.content.ContentResolver
 import android.database.ContentObserver
 import android.database.Cursor
@@ -16,7 +20,6 @@ import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -27,12 +30,14 @@ sealed interface FolderContents {
     data class Items(val items: List<FileItem>) : FolderContents
     data object Closed : FolderContents
     data object Gone : FolderContents
+    /** On a server Kamiro can't get into. */
+    data class Out(val why: Trouble) : FolderContents
 }
 
 object FolderReader {
     /** What's in the folder at [path], hidden items too, straight from the storage. */
     fun read(path: String): FolderContents = try {
-        Files.newDirectoryStream(Paths.get(path)).use { children ->
+        Files.newDirectoryStream(pathOf(path)).use { children ->
             FolderContents.Items(children.mapNotNull(::item))
         }
     } catch (_: NoSuchFileException) {
@@ -41,6 +46,9 @@ object FolderReader {
         FolderContents.Gone
     } catch (_: AccessDeniedException) {
         FolderContents.Closed
+    } catch (error: ServerTrouble) {
+        AppLog.w("Folder", "The server: ${error.why}", error)
+        FolderContents.Out(error.why)
     } catch (error: IOException) {
         AppLog.w("Folder", "Can't read $path", error)
         FolderContents.Closed
@@ -71,8 +79,7 @@ object FolderReader {
     }
 
     /** How many items the folder holds, or null when it can't be read. */
-    fun count(path: String, hidden: Boolean): Int? =
-        java.io.File(path).list()?.count { hidden || !it.startsWith(".") }
+    fun count(path: String, hidden: Boolean): Int? = if (ServerPath.isOne(path)) null else java.io.File(path).list()?.count { hidden || !it.startsWith(".") }
 }
 
 /**

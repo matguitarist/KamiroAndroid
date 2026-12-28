@@ -29,9 +29,9 @@ class ZipItem(
     val parent: String get() = path.substringBeforeLast('/', "")
 }
 
-/** What's in a zip, read once. The only place, with [Pack], that knows how zips are made. */
-class ZipBook(val file: Path) {
-    private val zip = ZipFile(file.toFile()).apply {
+/** What's in a zip, read once. [bytes] is where they are, when it's a copy of [file]. The only place, with [Pack], that knows how zips are made. */
+class ZipBook(val file: Path, bytes: Path = file) {
+    private val zip = ZipFile(bytes.toFile()).apply {
         // Each byte as it is: ZipNames knows better what they mean.
         charset = Charsets.ISO_8859_1
         bufferSize = BUFFER
@@ -50,7 +50,7 @@ class ZipBook(val file: Path) {
 
     init {
         // Without this, a zip that's gone would look empty.
-        if (!Files.exists(file)) throw NoSuchFileException(file.toString())
+        if (!Files.exists(bytes)) throw NoSuchFileException(file.toString())
         val headers = try {
             zip.fileHeaders.also { if (zip.isSplitArchive) throw ZipException("In several parts") }
         } catch (error: ZipException) {

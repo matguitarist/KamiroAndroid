@@ -1,5 +1,7 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.material.icons.outlined.Dns
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +75,11 @@ fun folderIcon(path: String): ImageVector = when (defaultPin(path)) {
     DefaultPin.Pictures -> Icons.Outlined.Image
     DefaultPin.Documents -> Icons.Outlined.Description
     DefaultPin.Music -> Icons.Outlined.MusicNote
-    null -> if (path == Storage.home) Icons.Outlined.Smartphone else Icons.Outlined.Folder
+    null -> when {
+        path == Storage.home -> Icons.Outlined.Smartphone
+        ServerPath.isOne(path) && ServerPath.of(path).share == null -> Icons.Outlined.Dns
+        else -> Icons.Outlined.Folder
+    }
 }
 
 /** The folders the person put on Home, that [onEditing] lets them change. [gone] are those that aren't there anymore. */

@@ -94,6 +94,10 @@ class FolderSizesTest {
         assertEquals(false, size.partial)
     }
 
+    @Test(timeout = 5_000) fun aChangeOnAServerIsNothingToMeasure() {
+        FolderSizes().changed(listOf("smb://tower/Media/one.txt", "/storage/emulated/0/one.txt", ""))
+    }
+
     @Test fun saysWhenPartOfItIsClosed() = runBlocking {
         fill("A/one", 10); fill("A/Closed/two", 20)
         val closed = temp.root.resolve("A/Closed")

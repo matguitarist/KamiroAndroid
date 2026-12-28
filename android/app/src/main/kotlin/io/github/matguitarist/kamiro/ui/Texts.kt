@@ -39,6 +39,8 @@ fun sizeText(bytes: Long): String =
 /** The time for today, "Yesterday", the day this year, or the full date. */
 @Composable
 fun whenText(millis: Long): String {
+    // The shares of a server have no date.
+    if (millis == 0L) return ""
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val day = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()

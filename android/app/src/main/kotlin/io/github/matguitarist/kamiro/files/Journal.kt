@@ -1,10 +1,11 @@
 package io.github.matguitarist.kamiro.files
 
+import io.github.matguitarist.kamiro.server.isOnServer
+import io.github.matguitarist.kamiro.server.pathOf
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /** A transfer Android cut short: what's left of it, and the unfinished copy to clean up. */
 data class Interrupted(val left: List<Load>, val into: Path, val part: Path?)
@@ -47,8 +48,8 @@ class Journal(private val file: File) {
             val word = line.substringBefore(' ')
             val rest = plain(line.substringAfter(' ', ""))
             when (word) {
-                "into" -> into = Paths.get(rest)
-                "part" -> part = Paths.get(rest)
+                "into" -> into = pathOf(rest)
+                "part" -> part = pathOf(rest)
                 "done" -> rest.toIntOrNull()?.let(done::add)
                 else -> Way.entries.firstOrNull { it.name == word }?.let { loads += Load(rest, it) }
             }
@@ -59,7 +60,7 @@ class Journal(private val file: File) {
     /** Removes the unfinished copy, and the journal with it. Only ever deletes something under a hidden copy's name. */
     fun clean(interrupted: Interrupted, disk: Disk) {
         val part = interrupted.part
-        if (part != null && Disk.isHiddenCopy(part) && disk.exists(part)) disk.deleteTree(part)
+        if (part != null && !part.isOnServer && Disk.isHiddenCopy(part) && disk.exists(part)) disk.deleteTree(part)
         file.delete()
     }
 

@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.files
 
+import io.github.matguitarist.kamiro.server.isOnServer
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
@@ -31,6 +32,29 @@ interface Bin {
     fun putBack(item: Trashed, tidy: Boolean = true): Path
     /** Removes the places nothing is left in. */
     fun tidy()
+    /** What replaced [item] is in its place. False when it couldn't stay here: it's gone for good. */
+    fun settle(item: Trashed): Boolean = true
+}
+
+/** A server has no trash. What's replaced there only steps aside, under a hidden name, until the new item is in its place. */
+class Aside(private val disk: Disk) : Bin {
+    override fun put(item: Path): Trashed {
+        val hidden = item.resolveSibling(".Kamiro-old-" + UUID.randomUUID())
+        disk.rename(item, hidden)
+        return Trashed(hidden, item, System.currentTimeMillis())
+    }
+
+    override fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) =
+        items.forEach { each(it, Result.failure(IOException("Not permitted: a server has no trash"))) }
+
+    override fun putBack(item: Trashed, tidy: Boolean): Path = item.origin.also { disk.rename(item.path, it) }
+
+    override fun tidy() = Unit
+
+    override fun settle(item: Trashed): Boolean {
+        disk.deleteTree(item.path)
+        return false
+    }
 }
 
 /**
@@ -146,19 +170,24 @@ class Trash(val folder: Path, val home: Path, private val disk: Disk = Disk(), p
 }
 
 /** The trash of the phone and one on each drive: an item stays on the storage it's on, so trashing it is quick and takes no room. */
-class Trashes(private val main: Trash, private val drives: () -> List<Trash> = { emptyList() }) : Bin {
+class Trashes(private val main: Trash, private val aside: Bin = Aside(Disk()), private val drives: () -> List<Trash> = { emptyList() }) : Bin {
     private fun all() = listOf(main) + drives()
 
     private fun of(path: Path): Trash = all().filter { path.startsWith(it.home) }.maxByOrNull { it.home.nameCount } ?: main
 
     fun holds(path: Path): Boolean = all().any { path.startsWith(it.folder) }
 
-    override fun put(item: Path): Trashed = of(item).put(item)
+    override fun put(item: Path): Trashed = if (item.isOnServer) aside.put(item) else of(item).put(item)
 
-    override fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) =
-        items.groupBy(::of).forEach { (trash, group) -> trash.put(group, each) }
+    override fun settle(item: Trashed): Boolean = !item.path.isOnServer || aside.settle(item)
 
-    override fun putBack(item: Trashed, tidy: Boolean): Path = of(item.path).putBack(item, tidy)
+    override fun put(items: List<Path>, each: (Path, Result<Trashed>) -> Unit) {
+        val (far, near) = items.partition { it.isOnServer }
+        aside.put(far, each)
+        near.groupBy(::of).forEach { (trash, group) -> trash.put(group, each) }
+    }
+
+    override fun putBack(item: Trashed, tidy: Boolean): Path = if (item.path.isOnServer) aside.putBack(item, tidy) else of(item.path).putBack(item, tidy)
 
     override fun tidy() = all().forEach { trash -> runCatching { trash.tidy() } }
 

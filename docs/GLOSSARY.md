@@ -45,6 +45,8 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Extract here, Extract to… | Take a zip's items out next to it, or in a folder to choose | Unzip here | Extraire ici, Extraire vers… |
 | Password | What a locked zip asks for | Key, passphrase, code | Mot de passe |
 | Drive * | An SD card or a USB drive that's plugged in | Volume, external storage, removable | Lecteur |
+| Server | A computer on the person's network that shares files (SMB) | NAS, remote, host, network drive | Serveur |
+| Share | A folder at the top of a server; the action keeps the same word, as in Android | Volume | Partage |
 | Eject | Make a drive safe to pull out; Android does it | Unmount, disconnect | Éjecter |
 | Apps and system * | In Disk usage, what Android and each app keep for themselves | Other, system data | Applis et système |
 | Save here * | Put what another app shares in this folder | Import, receive | Enregistrer ici |

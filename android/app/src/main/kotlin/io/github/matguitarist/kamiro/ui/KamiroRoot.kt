@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -60,6 +61,8 @@ private fun usageRoute(path: String) = "usage?path=${Uri.encode(path)}"
 
 private fun zipRoute(path: String, inside: String = "") = "zip?file=${Uri.encode(path)}&inside=${Uri.encode(inside)}"
 
+private fun serverRoute(host: String?) = "server?host=${Uri.encode(host.orEmpty())}"
+
 private fun searchRoute(query: SearchQuery) = "search?" + query.saved().entries.joinToString("&") { (key, value) -> "$key=${Uri.encode(value)}" }
 
 /** The app's screens. With [picking], they serve to choose a file for another app, and [onClose] gives up. */
@@ -107,6 +110,7 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
             zip = { path, inside -> nav.navigate(zipRoute(path, inside)) },
             usage = { nav.navigate(usageRoute(it)) },
             rename = { nav.navigate(RENAME) { launchSingleTop = true } },
+            server = { nav.navigate(serverRoute(it)) { launchSingleTop = true } },
         )
     }
     val sides = remember { Sides() }
@@ -119,7 +123,7 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
         if (!split) sides.active = Side.Left
     }
     val path = here?.arguments?.getString("path")
-    LaunchedEffect(path, inFolder) { if (path == null || !inFolder) sides.folders -= Side.Left else sides.folders[Side.Left] = path }
+    LaunchedEffect(path, inFolder) { if (path == null || !inFolder || ServerPath.isShareList(path)) sides.folders -= Side.Left else sides.folders[Side.Left] = path }
     val roots = rememberRoots()
     SideEffect {
         sides.storages = roots.map { it.path }
@@ -202,6 +206,14 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
         composable("usage?path={path}", arguments = listOf(navArgument("path") { type = NavType.StringType })) {
             Page { UsageScreen(pages, onBack = { nav.popBackStack() }, onOpenTrash = openTrash) }
         }
+        composable("server?host={host}", arguments = listOf(navArgument("host") { type = NavType.StringType; defaultValue = "" })) {
+            Page {
+                ServerScreen(onBack = { nav.popBackStack() }, onAdded = { server ->
+                    nav.popBackStack()
+                    pages.folder(server.path, null)
+                })
+            }
+        }
         composable(RENAME) { Page { RenameScreen(onClose = { nav.popBackStack() }) } }
         composable(TRASH) { Page { TrashScreen(work, onBack = { nav.popBackStack() }) } }
         composable(SETTINGS) {
@@ -236,7 +248,7 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
     CarryLabel(sides)
     WorkOverlay(
         work,
-        folder = path,
+        folder = path?.takeUnless(ServerPath::isShareList),
         sides = sides,
         pasteBar = picking == null && here?.destination?.route.let { it == HOME || it?.startsWith("folder") == true || it?.startsWith("search") == true },
     )
@@ -251,6 +263,7 @@ private fun Screens(snapshot: Snapshot?, onClose: () -> Unit) {
             "home", "home-edit" -> Unit
             "disk-usage" -> nav.navigate(usageRoute(wanted.path ?: Storage.home))
             "trash" -> nav.navigate(TRASH)
+            "server-add" -> nav.navigate(serverRoute(null))
             "settings" -> nav.navigate(SETTINGS)
             "log" -> nav.navigate(LOG)
             "search" -> nav.navigate(searchRoute(SearchQuery("no")))

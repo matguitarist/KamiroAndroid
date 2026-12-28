@@ -1,5 +1,7 @@
 package io.github.matguitarist.kamiro.data
 
+import android.content.res.AssetFileDescriptor
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
@@ -22,11 +24,14 @@ class Picture(val image: ImageBitmap?, val moving: AnimatedImageDrawable?, val w
 
 /** Pictures, never bigger in memory than the screen needs. Not for the main thread. */
 object Pictures {
+    fun source(path: String): ImageDecoder.Source = if (!ServerPath.isOne(path)) ImageDecoder.createSource(File(path))
+    else ImageDecoder.createSource { AssetFileDescriptor(OpenedFile.read(path), 0, AssetFileDescriptor.UNKNOWN_LENGTH) }
+
     /** The whole picture, to fit in [boxWidth] by [boxHeight] pixels. Null when Android can't read it. */
     fun read(path: String, boxWidth: Int, boxHeight: Int): Picture? = try {
         var width = 0
         var height = 0
-        val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(File(path))) { decoder, about, _ ->
+        val drawable = ImageDecoder.decodeDrawable(source(path)) { decoder, about, _ ->
             width = about.size.width
             height = about.size.height
             val scale = min(boxWidth.toFloat() / width, boxHeight.toFloat() / height)
@@ -79,8 +84,8 @@ class PictureDetail private constructor(private val decoder: BitmapRegionDecoder
     companion object {
         /** Null when Android can't read this file by parts. [shownWidth] and [shownHeight] are those of the upright picture. */
         fun of(path: String, shownWidth: Int, shownHeight: Int): PictureDetail? = try {
-            val decoder = BitmapRegionDecoder.newInstance(path)
-            val told = ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1).takeIf { it in 1..8 } ?: 1
+            val (decoder, notes) = OpenedFile.read(path).use { BitmapRegionDecoder.newInstance(it) to ExifInterface(it.fileDescriptor) }
+            val told = notes.getAttributeInt(ExifInterface.TAG_ORIENTATION, 1).takeIf { it in 1..8 } ?: 1
             val turned = Upright(told, decoder.width, decoder.height)
             when {
                 turned.shownWidth == shownWidth && turned.shownHeight == shownHeight -> PictureDetail(decoder, told)

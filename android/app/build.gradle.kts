@@ -68,6 +68,8 @@ dependencies {
     implementation(libs.androidlib.shell)
     implementation(libs.androidlib.log)
     implementation(libs.androidlib.markdown)
+    implementation(libs.androidlib.store)
+    implementation(libs.androidlib.discovery)
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
@@ -76,6 +78,8 @@ dependencies {
     implementation(libs.coroutines.android)
     // Zips with a password, which Android can't read or make by itself.
     implementation(libs.zip4j)
+    // SMB 2 and 3, which Android doesn't speak.
+    implementation(libs.smbj)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.data
 
+import android.media.MediaMetadataRetriever
+import android.graphics.ImageDecoder
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,7 +31,7 @@ import kotlinx.coroutines.withContext
  * Small pictures of files: photos, videos, a PDF's first page, an album's cover, an app's icon. Made once, then kept in
  * the app's cache, where Android can take the room back. A file that changes gets a new one.
  */
-class Thumbnails(private val app: Context) {
+class Thumbnails(private val app: Context, private val isNear: () -> Boolean) {
     private val folder = File(app.cacheDir, "thumbnails")
     private val seen = object : LruCache<String, ImageBitmap>(MEMORY) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -46,12 +49,18 @@ class Thumbnails(private val app: Context) {
         val key = key(item, big)
         seen[key]?.let { return it }
         if (!canHave(item) || key in none) return null
+        val isFar = ServerPath.isOne(item.path)
         return withContext(reading) {
             val kept = File(folder, nameOf(key))
-            val picture = runCatching { read(kept) ?: make(item, if (big) BIG else SMALL)?.also { keep(it, kept, item) } }.getOrNull()
+            val picture = runCatching { read(kept) ?: when {
+                !isFar -> make(item, if (big) BIG else SMALL)
+                // Reading a server's files for their pictures would use up a mobile plan.
+                isNear() -> makeFar(item, if (big) BIG else SMALL)
+                else -> null
+            }?.also { keep(it, kept, item) } }.getOrNull()
             // The graphics chip's own memory: drawing it costs the list nothing.
             val shown = picture?.let { it.copy(Bitmap.Config.HARDWARE, false) ?: it }?.asImageBitmap()
-            if (shown == null) none += key else seen.put(key, shown)
+            if (shown == null) { if (!isFar || isNear()) none += key } else seen.put(key, shown)
             shown
         }
     }
@@ -69,14 +78,31 @@ class Thumbnails(private val app: Context) {
             item.kind == Kind.Image -> ThumbnailUtils.createImageThumbnail(file, size, null)
             item.kind == Kind.Video -> ThumbnailUtils.createVideoThumbnail(file, size, null)
             item.kind == Kind.Audio -> ThumbnailUtils.createAudioThumbnail(file, size, null)
-            item.extension == "pdf" -> firstPage(file, edge)
+            item.extension == "pdf" -> firstPage(item.path, edge)
             item.extension == "apk" -> appIcon(item.path)
             else -> null
         }
     }
 
-    private fun firstPage(file: File, edge: Int): Bitmap =
-        PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { book ->
+    private fun makeFar(item: FileItem, edge: Int): Bitmap? = when {
+        item.kind == Kind.Image -> ImageDecoder.decodeBitmap(Pictures.source(item.path)) { decoder, about, _ ->
+            val scale = edge.toFloat() / minOf(about.size.width, about.size.height)
+            if (scale < 1) decoder.setTargetSize((about.size.width * scale).toInt().coerceAtLeast(1), (about.size.height * scale).toInt().coerceAtLeast(1))
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        item.kind == Kind.Video || item.kind == Kind.Audio -> OpenedFile.read(item.path).use { file ->
+            MediaMetadataRetriever().use { from ->
+                from.setDataSource(file.fileDescriptor)
+                if (item.kind == Kind.Audio) from.embeddedPicture?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                else from.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, edge, edge)
+            }
+        }
+        item.extension == "pdf" -> firstPage(item.path, edge)
+        else -> null
+    }
+
+    private fun firstPage(path: String, edge: Int): Bitmap =
+        OpenedFile.pdf(path).use { book ->
             book.openPage(0).use { page ->
                 val scale = edge.toFloat() / maxOf(page.width, page.height)
                 createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1)).also {
@@ -98,7 +124,7 @@ class Thumbnails(private val app: Context) {
     /** Whole or not at all: it's written aside, then gets its name. */
     private fun keep(picture: Bitmap, kept: File, item: FileItem) {
         // Reading a small picture again is as quick as reading its thumbnail.
-        if (item.kind == Kind.Image && item.size < LITTLE) return
+        if (item.kind == Kind.Image && item.size < LITTLE && !ServerPath.isOne(item.path)) return
         try {
             folder.mkdirs()
             val aside = File.createTempFile("new", null, folder)

@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.ui
 
+import java.nio.file.Files
+import io.github.matguitarist.kamiro.server.ServerPath
+import io.github.matguitarist.kamiro.server.pathOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +59,6 @@ import io.github.matguitarist.kamiro.model.TextFile
 import io.github.matguitarist.kamiro.work.FileWork
 import java.io.File
 import java.io.IOException
-import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,7 +76,7 @@ private sealed interface Reading {
 fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, pages: Pages) {
     val actions = rememberItemActions(work, null, pages)
     var menu by remember { mutableStateOf(false) }
-    val item by produceState<FileItem?>(null, path) { value = withContext(Dispatchers.IO) { FolderReader.item(Paths.get(path)) } }
+    val item by produceState<FileItem?>(null, path) { value = withContext(Dispatchers.IO) { FolderReader.item(pathOf(path)) } }
     val reading by produceState<Reading>(Reading.Waiting, path) { value = read(path) }
     DisposableEffect(reading) {
         val open = reading
@@ -100,7 +102,7 @@ fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, pages: Pages) {
                                 Modifier.testTag("read-properties"),
                             )
                             DropdownMenuItem(
-                                { Text(stringResource(R.string.move_to_trash)) }, { menu = false; work.toTrash(listOf(file)); onBack() },
+                                { Text(stringResource(if (ServerPath.isOne(path)) R.string.delete_now else R.string.move_to_trash)) }, { menu = false; actions.trash(listOf(file), onBack) },
                                 Modifier.testTag("read-trash"),
                             )
                         }
@@ -130,7 +132,7 @@ fun ReadScreen(work: FileWork, path: String, onBack: () -> Unit, pages: Pages) {
 }
 
 private suspend fun read(path: String): Reading = withContext(Dispatchers.IO) {
-    val item = FolderReader.item(Paths.get(path)) ?: return@withContext Reading.Failed(R.string.file_gone)
+    val item = FolderReader.item(pathOf(path)) ?: return@withContext Reading.Failed(R.string.file_gone)
     if (Preview.of(item) == Preview.Pdf || Preview.of(item) == null && isPdf(path)) {
         return@withContext when (val opening = PdfBook.open(path)) {
             is PdfBook.Opening.Ready -> Reading.Book(opening.book)
@@ -139,7 +141,7 @@ private suspend fun read(path: String): Reading = withContext(Dispatchers.IO) {
         }
     }
     try {
-        val bytes = File(path).inputStream().use { it.readNBytes(TextFile.LIMIT) }
+        val bytes = Files.newInputStream(pathOf(path)).use { it.readNBytes(TextFile.LIMIT) }
         val isCut = item.size > bytes.size
         val text = TextFile.decode(bytes, isCut)
         Reading.Words(item, text, TextFile.lines(text), isCut)
@@ -149,7 +151,7 @@ private suspend fun read(path: String): Reading = withContext(Dispatchers.IO) {
 }
 
 private fun isPdf(path: String): Boolean = try {
-    File(path).inputStream().use { it.readNBytes(4) }.decodeToString() == "%PDF"
+    Files.newInputStream(pathOf(path)).use { it.readNBytes(4) }.decodeToString() == "%PDF"
 } catch (_: IOException) {
     false
 }

@@ -1,10 +1,10 @@
 package io.github.matguitarist.kamiro.files
 
+import io.github.matguitarist.kamiro.server.pathOf
 import io.github.matguitarist.kamiro.model.FileItem
 import io.github.matguitarist.kamiro.model.RenameRules
 import java.io.IOException
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.text.Normalizer
 
 /** An item and the name the rules give it, with why it can't have it. */
@@ -21,7 +21,7 @@ class RenameBatch(val items: List<FileItem>, disk: Disk = Disk()) {
 
     /** The names in each folder that aren't in the batch. A folder that can't be read is checked when renaming. */
     private val others: Map<String, Set<String>> = items.groupBy { it.path.substringBeforeLast('/') }.mapValues { (folder, own) ->
-        val all = runCatching { disk.list(Paths.get(folder)) }.getOrDefault(emptyList())
+        val all = runCatching { disk.list(pathOf(folder)) }.getOrDefault(emptyList())
         all.mapTo(HashSet()) { key(it.fileName.toString()) }.apply { own.forEach { remove(key(it.name)) } }
     }
 
@@ -67,7 +67,7 @@ class RenameBatch(val items: List<FileItem>, disk: Disk = Disk()) {
 
             // What's inside a folder first: its path changes when the folder is renamed.
             val jobs = lines.filter { it.isChanged && it.problem == null }
-                .map { line -> Paths.get(line.item.path).let { Job(it, it.resolveSibling(line.new)) } }.sortedByDescending { it.from.nameCount }
+                .map { line -> pathOf(line.item.path).let { Job(it, it.resolveSibling(line.new)) } }.sortedByDescending { it.from.nameCount }
             val waiting = jobs.associateByTo(HashMap()) { key(it.from) }
             for (job in jobs) {
                 if (key(job.from) !in waiting) continue

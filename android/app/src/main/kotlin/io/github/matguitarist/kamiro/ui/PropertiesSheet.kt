@@ -80,7 +80,7 @@ fun PropertiesSheet(items: List<FileItem>, onClose: () -> Unit) {
             if (items.any { it.isFolder } || one == null) Totals(items) else Fact(R.string.sort_size, exactSize(items.first().size))
             if (one != null) {
                 Fact(R.string.path, one.path)
-                Fact(R.string.sort_date, dateText(one.modified))
+                if (one.modified != 0L) Fact(R.string.sort_date, dateText(one.modified))
                 if (!one.isFolder) More(one)
             }
             Text(

@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
@@ -184,8 +185,7 @@ fun MediaPreview(work: FileWork, actions: ItemActions, items: List<FileItem>) {
     // What was opened in a zip is only a copy.
     val isCopy = work.isLook(opened)
     Media(actions, media, opened, isCopy, onTrash = { item ->
-        going = going + item.path
-        work.toTrash(listOf(item))
+        actions.trash(listOf(item)) { going = going + item.path }
     })
 }
 
@@ -306,8 +306,8 @@ private fun BoxScope.Bars(state: PreviewState, item: FileItem, at: Int, of: Int,
                     actions.properties = listOf(item)
                 }
                 BarButton(
-                    Icons.Outlined.Delete, stringResource(R.string.trash_short), "preview-trash", each,
-                    spoken = stringResource(R.string.move_to_trash), color = Color.White,
+                    Icons.Outlined.Delete, stringResource(if (ServerPath.isOne(item.path)) R.string.delete_short else R.string.trash_short), "preview-trash", each,
+                    spoken = stringResource(if (ServerPath.isOne(item.path)) R.string.delete_now else R.string.move_to_trash), color = Color.White,
                 ) { onTrash(item) }
             }
         }

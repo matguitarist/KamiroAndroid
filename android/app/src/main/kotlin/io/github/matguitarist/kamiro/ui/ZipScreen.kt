@@ -62,10 +62,9 @@ fun ZipScreen(pages: Pages, page: String?, onBack: () -> Unit, model: ZipViewMod
     // A zip that was in a zip is a copy, in no folder of the phone.
     val isCopy = work.isLook(model.file)
     val name = model.file.substringAfterLast('/')
-    val storage = stringResource(R.string.internal_storage)
-    val crumbs = remember(storage) {
-        val root = if (isCopy) StorageRoot(model.file, name) else StorageRoot(Storage.home, storage)
-        Crumbs.of(if (model.inside.isEmpty()) model.file else "${model.file}/${model.inside}", listOf(root))
+    val roots = rememberRoots()
+    val crumbs = remember(roots) {
+        Crumbs.of(if (model.inside.isEmpty()) model.file else "${model.file}/${model.inside}", if (isCopy) listOf(StorageRoot(model.file, name)) else roots)
     }
     fun leave() { model.selection = Selection() }
     fun open(item: FileItem) {

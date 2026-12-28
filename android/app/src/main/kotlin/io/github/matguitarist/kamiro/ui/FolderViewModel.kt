@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.pathOf
+import io.github.matguitarist.kamiro.server.Trouble
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -24,7 +27,6 @@ import io.github.matguitarist.kamiro.model.NameFilter
 import io.github.matguitarist.kamiro.model.PathInput
 import io.github.matguitarist.kamiro.model.Selection
 import io.github.matguitarist.kamiro.work.FileWork
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -49,6 +51,7 @@ sealed interface FolderState {
     data class Shown(val items: List<FileItem>, val filter: String = "", val isEmpty: Boolean = items.isEmpty()) : FolderState
     data object Closed : FolderState
     data object Gone : FolderState
+    data class Out(val why: Trouble) : FolderState
 }
 
 /** Where a typed path leads. */
@@ -89,6 +92,7 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
             is FolderContents.Items -> FolderState.Shown(view.arrange(contents.items, size = { if (it.isFolder) weights[it.path] ?: 0 else it.size }))
             FolderContents.Closed -> FolderState.Closed
             FolderContents.Gone -> FolderState.Gone
+            is FolderContents.Out -> FolderState.Out(contents.why)
         }
     }.combine(snapshotFlow { typed.orEmpty() }, ::Pair).mapLatest { (state, filter) ->
         val names = NameFilter(filter)
@@ -106,9 +110,19 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     private val reloader = Reloader { read() }
 
+    /** The server this folder is on, or null when it's on the phone. */
+    val host: String? = if (ServerPath.isOne(path)) ServerPath.of(path).host else null
+    val servers = (app as KamiroApp).servers
+
     /** Keeps the list true to the folder, for as long as it's on screen. */
     suspend fun watch() = coroutineScope {
         launch { reloader.run() }
+        if (host != null) {
+            // Nothing tells of what another computer does there: a pull on the list asks again.
+            launch { work.changed.collect { paths -> if (paths.any { it.substringBeforeLast('/') == path }) reloader.changed() } }
+            launch { servers.answering.collect { if (it[host] == true && contents.value is FolderContents.Out) reloader.changed() } }
+            return@coroutineScope reloader.changed()
+        }
         launch { Storage.changes(path).collect { reloader.changed() } }
         // A drive that's pulled out takes its folders with it.
         launch { drives.all.collect { reloader.changed() } }
@@ -135,7 +149,7 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
     private suspend fun read() = coroutineScope {
         val start = System.nanoTime()
         val reading = async(Dispatchers.IO) { FolderReader.read(path) }
-        if (contents.value == null && withTimeoutOrNull(QUICK) { reading.join() } == null) {
+        if (host == null && contents.value == null && withTimeoutOrNull(QUICK) { reading.join() } == null) {
             // A big folder: Android's index fills the wait, unless the storage answers first.
             val known = withContext(Dispatchers.IO) { index.list(path) }
             if (known.isNotEmpty() && reading.isActive) {
@@ -161,14 +175,17 @@ class FolderViewModel(app: Application, private val saved: SavedStateHandle) : A
     fun showLikeOthers() = settings.changeViews { it.without(path) }
 
     /** The folder, as an item of the one it's in. */
-    suspend fun itself(): FileItem? = withContext(Dispatchers.IO) { FolderReader.item(File(path).toPath()) }
+    suspend fun itself(): FileItem? = withContext(Dispatchers.IO) { FolderReader.item(pathOf(path)) }
 
     suspend fun follow(text: String): PathTarget = withContext(Dispatchers.IO) {
-        val target = PathInput.resolve(text, path, Storage.home)?.let(::File)
+        val target = PathInput.resolve(text, path, Storage.home)
+        // A server that doesn't answer says so on its own page.
+        if (target != null && ServerPath.isOne(target) && ServerPath.of(target).share == null) return@withContext PathTarget.Folder(target, null)
+        val item = target?.let { FolderReader.item(pathOf(it)) }
         when {
-            target == null || !target.exists() -> PathTarget.Nowhere
-            target.isDirectory -> PathTarget.Folder(target.path, null)
-            else -> PathTarget.Folder(target.parent ?: "/", target.path)
+            item == null -> PathTarget.Nowhere
+            item.isFolder -> PathTarget.Folder(target, null)
+            else -> PathTarget.Folder(target.substringBeforeLast('/').ifEmpty { "/" }, target)
         }
     }
 

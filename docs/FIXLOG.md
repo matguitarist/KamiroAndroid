@@ -65,3 +65,9 @@ Symptom: in Copy to…, Back in a folder closed the sheet. Found by the `sending
 Cause: each of the two sides gave its content a back dispatcher of its own through `LocalNavigationEventDispatcherOwner`. A sheet is another window, but it's composed in the page and inherited the page's dispatcher, so its own back never reached it.
 Fix: the dispatcher is only given when two sides can show, and `SheetBackHandler` takes the one of the sheet's window.
 Rule: a composition local that stands for the window (back, view, insets) goes into sheets and dialogs too. A back step inside a sheet uses `SheetBackHandler`.
+
+## 2026-12-28 Kamiro froze after a move to a server
+Symptom: a file moved to a server, and nothing moved on screen anymore. Found by the `server` test, before anyone had it.
+Cause: `FolderSizes.changed` went up from a path with `substringBeforeLast('/')` until it was empty. "/a/b" ends at "", but "smb://tower/a" ends at "smb:", which has no "/" and stays as it is for ever.
+Fix: server paths aren't measured, so they're skipped. The phone's search skips them too.
+Rule: a loop that climbs a path stops when a step changes nothing. A path isn't always the phone's: whatever listens to `FileWork.changed` says which ones it's for.

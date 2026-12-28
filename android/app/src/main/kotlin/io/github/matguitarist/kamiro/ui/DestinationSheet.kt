@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.outlined.Dns
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,9 +78,13 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
     val pins by settings.pins.collectAsStateWithLifecycle()
     val last by settings.destinations.collectAsStateWithLifecycle()
     val drives by (LocalContext.current.applicationContext as KamiroApp).drives.all.collectAsStateWithLifecycle()
-    val places by produceState<Pair<List<String>, List<String>>?>(null, pins, last) {
+    val servers = (LocalContext.current.applicationContext as KamiroApp).servers
+    val known by servers.all.collectAsStateWithLifecycle()
+    val answering by servers.answering.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { servers.look() }
+    val places by produceState<Pair<List<String>, List<String>>?>(null, pins, last, answering) {
         value = withContext(Dispatchers.IO) {
-            fun fits(path: String) = path != sending.from && File(path).isDirectory
+            fun fits(path: String) = path != sending.from && if (ServerPath.isOne(path)) answering[ServerPath.of(path).host] == true else File(path).isDirectory
             pins.filter(::fits) to Destinations.shown(last, pins, ::fits)
         }
     }
@@ -110,6 +117,9 @@ fun DestinationSheet(sending: Sending, work: FileWork, onSent: () -> Unit, onClo
                 Spacer(Modifier.size(8.dp))
                 drives.filter { it.isOpen && !it.isReadOnly }.forEach { drive ->
                     Line(if (drive.isCard) Icons.Outlined.SdCard else Icons.Outlined.Usb, drive.name, Modifier.testTag("other-drive")) { trail = listOf(drive.path) }
+                }
+                known.filter { answering[it.host] == true }.forEach { server ->
+                    Line(Icons.Outlined.Dns, server.name, Modifier.testTag("other-server")) { trail = listOf(server.path) }
                 }
                 Line(Icons.Outlined.FolderOpen, stringResource(R.string.other_folder), Modifier.testTag("other-folder")) { trail = listOf(Storage.home) }
             }
@@ -182,7 +192,7 @@ private fun Browse(here: String, sending: Sending, work: FileWork, onBack: () ->
                 items(shown.orEmpty(), key = { it.path }) { Line(Icons.Filled.Folder, it.name, Modifier.testTag("sheet-item")) { onOpen(it.path) } }
             }
         }
-        Button(onSend, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).testTag("send-here"), enabled = sending.canStay || here != sending.from) {
+        Button(onSend, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).testTag("send-here"), enabled = (sending.canStay || here != sending.from) && !(ServerPath.isOne(here) && ServerPath.of(here).share == null)) {
             Text(sending.verb)
         }
     }

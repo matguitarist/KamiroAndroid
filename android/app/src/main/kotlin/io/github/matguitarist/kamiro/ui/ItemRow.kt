@@ -49,7 +49,7 @@ import io.github.matguitarist.kamiro.model.Kind
 /** "Notes.txt, TXT, 12 KB, yesterday": what TalkBack reads, whichever way the item is shown. */
 @Composable
 private fun spokenText(item: FileItem, state: ItemState, amounts: List<String>, date: String): String =
-    (listOf(item.name, kindText(item)) + amounts + listOfNotNull(date, state.place)).joinToString()
+    (listOf(item.name, kindText(item)) + amounts + listOfNotNull(date.ifEmpty { null }, state.place)).joinToString()
 
 /** How many items a folder holds and what they weigh, or a file's size. */
 @Composable
@@ -99,8 +99,9 @@ fun ItemRow(item: FileItem, state: ItemState, onClick: () -> Unit, onSelect: () 
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            Text(
-                (listOf(date) + amounts + listOfNotNull(state.place)).joinToString(" · "),
+            val about = (listOfNotNull(date.ifEmpty { null }) + amounts + listOfNotNull(state.place)).joinToString(" · ")
+            if (about.isNotEmpty()) Text(
+                about,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

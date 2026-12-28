@@ -1,5 +1,13 @@
 package io.github.matguitarist.kamiro.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import android.os.ParcelFileDescriptor
+import io.github.matguitarist.kamiro.data.OpenedFile
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -95,7 +103,9 @@ class Player(private val context: Context, private val path: String, private val
         private set
     private var busy = false
     private var wanted = -1
-    private var released = false
+    @Volatile private var released = false
+    /** A server's file, open for as long as it plays. */
+    private var far: ParcelFileDescriptor? = null
 
     init {
         media.setAudioAttributes(focus.audioAttributes)
@@ -127,8 +137,19 @@ class Player(private val context: Context, private val path: String, private val
             true
         }
         ContextCompat.registerReceiver(context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (!ServerPath.isOne(path)) start { media.setDataSource(path) }
+        else CoroutineScope(Dispatchers.Main).launch {
+            // Not cut short: whoever opens a file closes it.
+            val file = withContext(NonCancellable + Dispatchers.IO) { runCatching { OpenedFile.read(path) }.getOrNull().also { if (released) it?.close() } }
+            if (released) return@launch
+            far = file
+            start { media.setDataSource((file ?: throw IOException("No answer")).fileDescriptor) }
+        }
+    }
+
+    private fun start(open: () -> Unit) {
         try {
-            media.setDataSource(path)
+            open()
             media.prepareAsync()
         } catch (error: IOException) {
             AppLog.w("Preview", "The video can't be read", error)
@@ -181,6 +202,8 @@ class Player(private val context: Context, private val path: String, private val
         context.unregisterReceiver(unplugged)
         sound.abandonAudioFocusRequest(focus)
         media.release()
+        // Its goodbye goes over the network.
+        far?.let { file -> CoroutineScope(Dispatchers.IO).launch { runCatching { file.close() } } }
     }
 }
 

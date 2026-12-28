@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,15 +78,15 @@ fun WaitingSheet(waiting: List<Load>, onRemove: (Load) -> Unit, onClose: () -> U
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.width(16.dp))
-                    val file = File(load.path)
+                    val name = load.path.substringAfterLast('/')
                     Column(Modifier.weight(1f)) {
-                        Text(file.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         Text(
-                            file.parentFile?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium,
+                            load.path.substringBeforeLast('/').substringAfterLast('/'), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    IconButton({ onRemove(load) }) { Icon(Icons.Outlined.Close, stringResource(R.string.remove_waiting, file.name)) }
+                    IconButton({ onRemove(load) }) { Icon(Icons.Outlined.Close, stringResource(R.string.remove_waiting, name)) }
                 }
             }
         }
@@ -120,7 +121,7 @@ fun ConflictSheet(question: Question) {
                 }
             }
             Text(
-                stringResource(if (question.bothFolders) R.string.merge_hint else R.string.replace_hint),
+                stringResource(if (question.bothFolders) R.string.merge_hint else if (ServerPath.isOne(question.existing.path)) R.string.replace_hint_far else R.string.replace_hint),
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

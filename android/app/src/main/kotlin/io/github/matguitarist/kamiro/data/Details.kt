@@ -1,5 +1,11 @@
 package io.github.matguitarist.kamiro.data
 
+import java.nio.file.Files
+import java.io.FileDescriptor
+import android.system.OsConstants
+import android.system.Os
+import io.github.matguitarist.kamiro.server.pathOf
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -43,19 +49,20 @@ data class Details(
             // Anything can be in a file: one that can't be read only says less.
             runCatching {
                 when {
-                    item.kind == Kind.Image -> photo(item.path)
-                    item.kind == Kind.Video || item.kind == Kind.Audio -> recording(item.path)
-                    item.extension == "apk" -> app(context, item.path)
+                    item.kind == Kind.Image -> OpenedFile.read(item.path).use { photo(it.fileDescriptor) }
+                    item.kind == Kind.Video || item.kind == Kind.Audio -> OpenedFile.read(item.path).use { recording(it.fileDescriptor) }
+                    // Android wants a file of the phone for this one.
+                    item.extension == "apk" && !ServerPath.isOne(item.path) -> app(context, item.path)
                     else -> Details()
                 }
             }.getOrDefault(Details())
         }
 
-        private fun photo(path: String): Details {
+        private fun photo(file: FileDescriptor): Details {
             val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, size)
+            BitmapFactory.decodeFileDescriptor(file, null, size)
             val plain = Details(size.outWidth.coerceAtLeast(0), size.outHeight.coerceAtLeast(0))
-            val notes = try { ExifInterface(path) } catch (_: IOException) { return plain }
+            val notes = try { Os.lseek(file, 0, OsConstants.SEEK_SET); ExifInterface(file) } catch (_: IOException) { return plain }
             val turned = notes.getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) in 5..8
             val locale = Locale.getDefault()
             fun number(tag: String) = notes.getAttributeDouble(tag, 0.0).takeIf { it > 0 }
@@ -75,8 +82,8 @@ data class Details(
             )
         }
 
-        private fun recording(path: String): Details = MediaMetadataRetriever().use { file ->
-            file.setDataSource(path)
+        private fun recording(from: FileDescriptor): Details = MediaMetadataRetriever().use { file ->
+            file.setDataSource(from)
             fun text(key: Int) = file.extractMetadata(key)?.trim()?.ifEmpty { null }
             fun number(key: Int) = text(key)?.toIntOrNull() ?: 0
             val turned = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
@@ -113,7 +120,7 @@ data class Details(
             val work = currentCoroutineContext()
             try {
                 val sum = MessageDigest.getInstance("SHA-256")
-                File(path).inputStream().use { file ->
+                Files.newInputStream(pathOf(path)).use { file ->
                     val part = ByteArray(1 shl 20)
                     while (true) {
                         work.ensureActive()

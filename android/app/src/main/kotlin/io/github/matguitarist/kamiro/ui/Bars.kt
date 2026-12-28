@@ -1,5 +1,7 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +110,12 @@ fun BarButton(
         ) {
             Icon(icon, null, tint = tint)
             Spacer(Modifier.size(4.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            val style = MaterialTheme.typography.labelMedium
+            // One long word, in large type, gets smaller rather than cut off.
+            Text(
+                label, color = tint, style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+            )
         }
     }
 }

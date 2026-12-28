@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.system
 
+import java.nio.file.Files
+import io.github.matguitarist.kamiro.server.pathOf
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -28,7 +31,7 @@ object OpenFile {
         if (item.kind == Kind.Text) return TEXT
         if (item.extension.isNotEmpty()) return UNKNOWN
         return try {
-            File(item.path).inputStream().use { FileSignature.typeOf(it.readNBytes(FileSignature.LENGTH)) } ?: UNKNOWN
+            Files.newInputStream(pathOf(item.path)).use { FileSignature.typeOf(it.readNBytes(FileSignature.LENGTH)) } ?: UNKNOWN
         } catch (_: IOException) {
             UNKNOWN
         }
@@ -77,7 +80,8 @@ object OpenFile {
     }
 
     private fun address(context: Context, item: FileItem): Uri =
-        FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", File(item.path))
+        if (ServerPath.isOne(item.path)) ServerProvider.address(item.path)
+        else FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", File(item.path))
 
     private fun start(context: Context, intent: Intent): Boolean = try {
         context.startActivity(intent)

@@ -1,5 +1,8 @@
 package io.github.matguitarist.kamiro.files
 
+import io.github.matguitarist.kamiro.server.NameRefused
+import io.github.matguitarist.kamiro.server.ServerTrouble
+import io.github.matguitarist.kamiro.server.isOnServer
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
@@ -29,7 +32,7 @@ class Stopped : IOException("Stopped")
 class ChangedMeanwhile(path: Path) : IOException("Changed while it was copied: $path")
 
 /** Why something couldn't be done with an item, for a message in the person's words. */
-enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Damaged, Password, Outside, Link, ReadOnly, TooBig, Unplugged, Other }
+enum class Reason { Gone, Taken, Inside, Refused, Full, Changed, Damaged, Password, Outside, Link, ReadOnly, TooBig, Unplugged, Away, Letters, Other }
 
 data class Failure(val name: String, val reason: Reason)
 
@@ -42,6 +45,9 @@ fun reasonOf(error: Throwable): Reason = when (error) {
     is ZipPassword -> Reason.Password
     is ZipOutside -> Reason.Outside
     is LinkInZip -> Reason.Link
+    is NameRefused -> Reason.Letters
+    // Whatever keeps Kamiro out, its folder says which.
+    is ServerTrouble -> Reason.Away
     is DirectoryIteratorException -> reasonOf(error.cause ?: IOException())
     else -> {
         val text = error.message.orEmpty()
@@ -59,12 +65,21 @@ fun reasonOf(error: Throwable): Reason = when (error) {
 
 /** The few things Kamiro does to files. Nothing here ever writes over an item. Open, so tests can make it fail. */
 open class Disk {
-    open fun exists(path: Path): Boolean = Files.exists(path, NOFOLLOW_LINKS)
+    open fun exists(path: Path): Boolean {
+        if (!path.isOnServer) return Files.exists(path, NOFOLLOW_LINKS)
+        // Java would say no for a server that doesn't answer, and an original would count as moved.
+        return try {
+            Files.readAttributes(path, BasicFileAttributes::class.java)
+            true
+        } catch (_: NoSuchFileException) {
+            false
+        }
+    }
 
     fun isFolder(path: Path): Boolean = Files.isDirectory(path, NOFOLLOW_LINKS)
 
     /** The same item on disk, whatever way its path is written: the phone's storage ignores case. */
-    fun isSame(a: Path, b: Path): Boolean = a == b || try {
+    fun isSame(a: Path, b: Path): Boolean = a == b || a.isOnServer == b.isOnServer && try {
         Files.isSameFile(a, b)
     } catch (_: IOException) {
         false
@@ -82,7 +97,8 @@ open class Disk {
 
     /** Whether an item can go from one to the other by changing its name only. */
     open fun sameStorage(item: Path, folder: Path): Boolean = try {
-        Files.getAttribute(item, "unix:dev", NOFOLLOW_LINKS) == Files.getAttribute(folder, "unix:dev")
+        if (item.isOnServer || folder.isOnServer) item.isOnServer && folder.isOnServer && Files.getFileStore(item) == Files.getFileStore(folder)
+        else Files.getAttribute(item, "unix:dev", NOFOLLOW_LINKS) == Files.getAttribute(folder, "unix:dev")
     } catch (_: IOException) {
         false
     }
@@ -90,7 +106,7 @@ open class Disk {
     /** A new file to write in. Refuses when something is already there. */
     open fun output(path: Path): OutputStream = Files.newOutputStream(path, CREATE_NEW, WRITE)
 
-    open fun free(folder: Path): Long = folder.toFile().usableSpace
+    open fun free(folder: Path): Long = if (folder.isOnServer) Files.getFileStore(folder).usableSpace else folder.toFile().usableSpace
 
     fun list(folder: Path): List<Path> =
         Files.newDirectoryStream(folder).use { it.toList() }.sortedBy { it.fileName.toString() }
@@ -162,7 +178,8 @@ open class Disk {
     protected open fun copyFile(
         item: Path, to: Path, before: BasicFileAttributes, lasting: Boolean, stopped: () -> Boolean, copied: (Long) -> Unit,
     ) {
-        FileChannel.open(item, READ).use { input ->
+        if (item.isOnServer || to.isOnServer) copyFar(item, to, lasting, stopped, copied)
+        else FileChannel.open(item, READ).use { input ->
             FileChannel.open(to, CREATE_NEW, WRITE).use { output ->
                 var at = 0L
                 while (true) {
@@ -182,6 +199,23 @@ open class Disk {
         keepDate(to, before)
     }
 
+    /** From or to a server: Android can't pass the bytes along by itself. Once closed, a server has written them down. */
+    private fun copyFar(item: Path, to: Path, lasting: Boolean, stopped: () -> Boolean, copied: (Long) -> Unit) {
+        val bytes = ByteArray(FAR)
+        Files.newInputStream(item).use { input ->
+            output(to).use { output ->
+                while (true) {
+                    if (stopped()) throw Stopped()
+                    val count = input.read(bytes)
+                    if (count < 0) break
+                    output.write(bytes, 0, count)
+                    copied(count.toLong())
+                }
+            }
+        }
+        if (lasting && !to.isOnServer) FileChannel.open(to, WRITE).use { it.force(true) }
+    }
+
     private fun keepDate(path: Path, facts: BasicFileAttributes) {
         try {
             Files.setLastModifiedTime(path, facts.lastModifiedTime())
@@ -192,6 +226,8 @@ open class Disk {
 
     /** Deletes [item] and all it holds, for good. Never follows a link out of it. */
     open fun deleteTree(item: Path) {
+        // The server keeps the share, but would let everything in it go.
+        if (item.isOnServer && item.nameCount < 2) throw AccessDeniedException(item.toString())
         Files.walkFileTree(item, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, facts: BasicFileAttributes): FileVisitResult {
                 Files.delete(file)
@@ -230,13 +266,14 @@ open class Disk {
             beforeNaming()
             rename(hidden, to)
         } catch (error: Exception) {
-            if (exists(hidden)) runCatching { deleteTree(hidden) }
+            runCatching { if (exists(hidden)) deleteTree(hidden) }
             throw error
         }
     }
 
     companion object {
         private const val PIECE = 4L shl 20
+        private const val FAR = 1 shl 20
         private const val HIDDEN = ".Kamiro-copy-"
 
         fun hiddenName(): String = HIDDEN + UUID.randomUUID()

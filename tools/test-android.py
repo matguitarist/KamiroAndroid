@@ -1504,6 +1504,339 @@ def big():
         sh(f"rm -rf '{MOVES}'")
 
 
+FAR = "smb://127.0.0.1:1445"
+
+
+def on_server(command):
+    return subprocess.run(["docker", "exec", "kamiro-smb", "sh", "-c", command], capture_output=True, text=True).stdout
+
+
+def line(on):
+    """The phone's way to the test server."""
+    adb(*(["reverse", "tcp:1445", "tcp:1445"] if on else ["reverse", "--remove", "tcp:1445"]))
+
+
+def server():
+    """A server, from the page that adds it. Needs tools/test-server.sh start <folder with Media in it>."""
+    if "smbd" not in on_server("ps"):
+        sys.exit("FAIL start tools/test-server.sh first")
+    on_server("rm -rf /srv/media/Work; mkdir -p /srv/media/Work/Sub; echo one > /srv/media/Work/one.txt; echo two > /srv/media/Work/two.txt; echo deep > /srv/media/Work/Sub/deep.txt")
+    fresh()
+    line(True)
+    sh(f"pm grant {PKG} android.permission.ACCESS_LOCAL_NETWORK")
+    sh(f"run-as {PKG} rm -f shared_prefs/servers-known.xml")
+    try:
+        start(SEED, "server-add")
+        shot("server-add")
+        type_in("server-address", "127.0.0.1:1445")
+        type_in("server-user", "tester")
+        type_in("password", "wrong-1")
+        back()
+        tap("server-connect")
+        wait("The server didn’t accept this user name and password.", 8)
+        ok("a wrong password says so")
+        shot("server-wrong")
+        type_in("password", "secret-1")
+        back()
+        tap("server-connect")
+        wait("Media", 8)
+        check({"Media", "Backup", "Public"} <= set(items()), "the right one opens the server's shares", items())
+        shot("server-shares")
+        kept = sh(f"run-as {PKG} cat shared_prefs/servers-known.xml") + sh(f"run-as {PKG} find . -type f -exec grep -l secret-1 {{}} +")
+        check("127.0.0.1" in kept and "secret-1" not in kept, "the password isn't anywhere in clear", kept)
+        tap("Media"); tap("Work")
+        check(items() == ["Sub", "one.txt", "two.txt"], "a folder there is a list like the others", items())
+        shot("server-folder")
+
+        # From the server to the phone, and back.
+        hold("one.txt"); tap("two.txt"); tap("copy")
+        start(f"{MOVES}/B")
+        tap("paste")
+        check(until(lambda: names(f"{MOVES}/B") == ["one.txt", "two.txt"], 10), "copied to the phone", names(f"{MOVES}/B"))
+        check(text(f"{MOVES}/B/two.txt") == "two", "with what's in them")
+        start(f"{MOVES}/A")
+        hold("three.txt"); tap("cut")
+        start(f"{FAR}/Media/Work")
+        tap("paste")
+        check(until(lambda: "three.txt" in on_server("ls /srv/media/Work"), 10), "moved to the server")
+        check(until(lambda: "three.txt" not in names(f"{MOVES}/A")), "and gone from the phone")
+        wait("three.txt")
+        ok("the list shows it without asking")
+        tap("Undo")
+        check(until(lambda: "three.txt" in names(f"{MOVES}/A") and "three.txt" not in on_server("ls /srv/media/Work"), 10), "Undo brings it back")
+
+        # Delete is for good, and asks.
+        hold("two.txt"); tap("trash")
+        wait("A server has no trash. This can’t be undone.")
+        shot("server-delete")
+        tap("cancel")
+        check("two.txt" in on_server("ls /srv/media/Work"), "Cancel keeps it")
+        tap("trash"); tap("delete")
+        check(until(lambda: "two.txt" not in on_server("ls /srv/media/Work")), "Delete there is for good")
+
+        # Another app reads it as it goes, and only what it was handed.
+        on_server("rm -rf /srv/media/Work/*; echo 'from the server' > /srv/media/Work/one.txt")
+        start(f"{FAR}/Media/Work")
+        hold("one.txt"); tap("share")
+        time.sleep(2)
+        check(PKG not in in_front(), "a server's file can be shared")
+        shot("server-share")
+        back(); back()
+
+        # Out of reach.
+        line(False)
+        began = time.time()
+        start(f"{FAR}/Media")
+        wait("The server doesn’t answer. It may be off, or on another network.", 6)
+        ok(f"without the server, the folder says so ({time.time() - began:.1f} s with the start)")
+        shot("server-away")
+        line(True)
+        tap("try-again")
+        wait("Work", 6)
+        ok("Try again brings it back")
+        line(False)
+        launch()
+        sh("input swipe 540 1900 540 300 200")
+        check(until(lambda: find("Can’t be reached"), 6), "Home says it can't be reached")
+        shot("server-home-away")
+        line(True)
+        launch()
+        sh("input swipe 540 1900 540 300 200")
+        check(until(lambda: find("127.0.0.1:1445"), 6), "and shows its address when it can")
+        shot("server-home")
+        tap("server-more"); tap("edit-server")
+        wait("Edit server")
+        shot("server-edit")
+        type_in("server-name", "Tower")
+        back()
+        tap("server-connect")
+        wait("Tower", 8)
+        ok("a new name, without typing the password again")
+        tap("Tower")
+        wait("Media", 8)
+        back()
+        tap("server-more"); tap("remove-server")
+        wait("Remove “Tower” from Kamiro?")
+        shot("server-remove")
+        tap("remove")
+        check(until(lambda: not find("server")), "removed from Home")
+        check("127.0.0.1" not in sh(f"run-as {PKG} cat shared_prefs/servers-known.xml"), "and forgotten")
+    finally:
+        line(True)
+        on_server("rm -rf /srv/media/Work")
+        sh(f"rm -rf '{MOVES}' '{TRASH}'")
+
+
+def add_server():
+    """The test server, as if it had been added by hand before."""
+    start(SEED, "server-add")
+    type_in("server-address", "127.0.0.1:1445"); type_in("server-user", "tester"); type_in("password", "secret-1")
+    back()
+    tap("server-connect")
+    wait("Media", 8)
+
+
+def far_tour():
+    """Pictures of the server's screens, in any language (LANG_TAG, NIGHT, SHOTS)."""
+    on_server("rm -rf /srv/media/Work; mkdir -p /srv/media/Work; echo one > /srv/media/Work/one.txt")
+    fresh()
+    line(True)
+    sh(f"run-as {PKG} rm -f shared_prefs/servers-known.xml")
+    try:
+        start(SEED, "server-add")
+        shot("server-add")
+        type_in("server-address", "127.0.0.1:1445"); type_in("server-user", "tester"); type_in("password", "wrong-1")
+        back(); tap("server-connect")
+        time.sleep(3)
+        shot("server-wrong")
+        type_in("password", "secret-1")
+        back(); tap("server-connect")
+        wait("Media", 8); hold("Media")
+        shot("server-share")
+        start(f"{FAR}/Media/Work")
+        hold("one.txt"); tap("trash")
+        shot("server-delete")
+        tap("cancel"); back()
+        sh(f"echo new > '{MOVES}/A/one.txt'")
+        start(f"{MOVES}/A"); hold("one.txt"); tap("copy")
+        start(f"{FAR}/Media/Work"); tap("paste"); wait("skip")
+        shot("server-replace")
+        tap("skip")
+        line(False)
+        start(f"{FAR}/Media")
+        wait("try-again", 8)
+        shot("server-away")
+        launch(); sh("input swipe 540 1900 540 300 200"); time.sleep(3)
+        shot("server-home-away")
+        line(True)
+        tap("server-more"); shot("server-menu"); tap("edit-server")
+        wait("server-name"); shot("server-edit"); back()
+        tap("server-more"); tap("remove-server"); shot("server-remove")
+        tap("remove")
+    finally:
+        line(True)
+        on_server("rm -rf /srv/media/Work")
+        sh(f"am force-stop {PKG}; rm -rf '{MOVES}' '{TRASH}'")
+
+
+def far_files():
+    """What's done with the files of a server. Needs tools/test-server.sh start <folder with Media in it>."""
+    if "Photo wide.jpg" not in on_server("ls /srv/media/Media"):
+        sys.exit("FAIL start tools/test-server.sh with a folder that has Media in it")
+    on_server("rm -rf /srv/media/Work; mkdir -p /srv/media/Work /srv/media/Look; echo one > /srv/media/Work/one.txt; cd /srv/media/Media; "
+              "cp 'Photo wide.jpg' Huge.jpg 'Photo tall.heic' 'Clip wide.mp4' Book.pdf Notes.md 'Song with cover.mp3' ../Look")
+    fresh()
+    line(True)
+    sh(f"pm grant {PKG} android.permission.ACCESS_LOCAL_NETWORK")
+    sh(f"run-as {PKG} rm -f shared_prefs/servers-known.xml; run-as {PKG} rm -rf cache/thumbnails cache/looks")
+    try:
+        add_server()
+        hold("Backup")
+        nodes = screen()
+        check(find("trash", nodes) and find("copy", nodes), "a share can be chosen")
+        shot("far-share")
+        tap("trash")
+        check(find("Delete 1 item?") is None, "but not deleted")
+        back()
+        check(find("new") is None, "nothing can be made beside the shares")
+
+        start(f"{FAR}/Media/Look")
+        wait("Photo wide.jpg")
+        time.sleep(3)
+        shot("far-media")
+        tap("Photo wide.jpg")
+        wait("preview-name")
+        time.sleep(1.5)
+        check(is_red(corner(4000, 3000)), "a picture of a server shows, the right way up", color(*corner(4000, 3000)))
+        shot("far-picture")
+        back()
+        tap("Huge.jpg")
+        time.sleep(4)
+        check(is_red(corner(4000, 3000)), "so do 192 megapixels")
+        back()
+        tap("Photo tall.heic")
+        time.sleep(2)
+        check(is_red(corner(3000, 4000)), "and HEIC")
+        back()
+        tap("Clip wide.mp4")
+        time.sleep(4)
+        shot("far-video")
+        one = middle_band(); time.sleep(0.7)
+        check(one != middle_band() or not find("video_failed"), "a video plays from the server")
+        back()
+        tap("Book.pdf")
+        time.sleep(2.5)
+        shot("far-pdf")
+        check(find("This PDF can’t be opened.") is None and "MainActivity" in in_front(), "a PDF opens")
+        back()
+        tap("Notes.md")
+        time.sleep(1.5)
+        shot("far-text")
+        back()
+        hold("Song with cover.mp3"); tap("selection-more"); tap("properties-of")
+        time.sleep(2)
+        shot("far-properties")
+        back()
+
+        start(f"{FAR}/Media")
+        tap("Trip.zip")
+        time.sleep(2)
+        shot("far-zip")
+        check(len(items()) > 0, "a zip opens without extracting it")
+
+        start(f"{FAR}/Media/Work")
+        tap("new"); tap("new-folder"); tap("confirm-name")
+        check(until(lambda: "New folder" in on_server("ls /srv/media/Work")), "a new folder there")
+        wait("New folder")
+        hold("one.txt"); tap("selection-more"); tap("rename")
+        sh("input keycombination 113 29; input keyevent KEYCODE_DEL")
+        write("first.txt")
+        sh("input keyevent KEYCODE_ENTER")
+        check(until(lambda: "first.txt" in on_server("ls /srv/media/Work")), "renamed there", on_server("ls /srv/media/Work"))
+        wait("first.txt")
+        tap("Undo")
+        check(until(lambda: "one.txt" in on_server("ls /srv/media/Work")), "and Undo")
+        wait("one.txt")
+
+        # Replace, which is for good there and says so.
+        start(f"{MOVES}/A")
+        sh(f"echo newer > '{MOVES}/A/one.txt'")
+        hold("one.txt"); tap("copy")
+        start(f"{FAR}/Media/Work")
+        tap("paste")
+        wait("If you replace it, the one already here is deleted for good: a server has no trash.")
+        shot("far-replace")
+        tap("replace")
+        check(until(lambda: on_server("cat /srv/media/Work/one.txt") == "newer\n"), "Replace writes the new one")
+        check(on_server("ls -A /srv/media/Work").split() == ["New", "folder", "one.txt"], "and leaves nothing behind", on_server("ls -A /srv/media/Work"))
+
+        # Copy to… knows the server.
+        start(f"{MOVES}/A")
+        hold("two.txt"); more("copy-to")
+        tap("other-server")
+        shot("far-destination")
+        tap("Media"); tap("Work"); tap("send-here")
+        check(until(lambda: on_server("cat /srv/media/Work/two.txt") == "two\n"), "Copy to finds the server")
+    finally:
+        on_server("rm -rf /srv/media/Work /srv/media/Look")
+        sh(f"rm -rf '{MOVES}' '{TRASH}'")
+
+
+def far_big():
+    """2 GB to the phone and back, with the same SHA-256, and a line cut in the middle. Needs 5 GB free on the phone."""
+    on_server("rm -rf /srv/media/Work; mkdir -p /srv/media/Work; head -c 2147483648 /dev/urandom > /srv/media/Work/big.bin")
+    fresh()
+    line(True)
+    B = f"{MOVES}/B"
+    try:
+        if "127.0.0.1" not in sh(f"run-as {PKG} cat shared_prefs/servers-known.xml"):
+            add_server()
+        asked = on_server("sha256sum /srv/media/Work/big.bin").split()[0]
+
+        def go(here, there):
+            start(here)
+            hold("big.bin"); tap("copy")
+            start(there)
+            x, y = middle(wait("paste"))
+            sh(f"input tap {x} {y}")
+            return time.time()
+
+        began = go(f"{FAR}/Media/Work", B)
+        time.sleep(4)
+        shot("far-transfer")
+        sh("input keyevent KEYCODE_HOME; input keyevent KEYCODE_SLEEP")
+        done = until(lambda: names(B) == ["big.bin"], 400)
+        sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        took = time.time() - began
+        check(done and sh(f"sha256sum '{B}/big.bin'").split()[0] == asked, f"2 GB to the phone, screen off, the same to the last bit: {2147 / took:.0f} MB/s")
+        on_server("rm /srv/media/Work/big.bin")
+        began = go(B, f"{FAR}/Media/Work")
+        done = until(lambda: on_server("ls -A /srv/media/Work").split() == ["big.bin"], 400)
+        took = time.time() - began
+        check(done and on_server("sha256sum /srv/media/Work/big.bin").split()[0] == asked, f"and back: {2147 / took:.0f} MB/s")
+
+        sh(f"rm '{B}/big.bin'")
+        go(f"{FAR}/Media/Work", B)
+        time.sleep(3)
+        # As when the Wi-Fi goes: nothing answers anymore, and nothing says so.
+        subprocess.run(["docker", "pause", "kamiro-smb"], capture_output=True)
+        began = time.time()
+        check(until(lambda: names(B) == [], 60), f"without the server, the half copy goes", names(B))
+        print(f"     after {time.time() - began:.0f} s", flush=True)
+        wait("ok", 20)
+        shot("far-lost")
+        tap("ok")
+        subprocess.run(["docker", "unpause", "kamiro-smb"], capture_output=True)
+        check(on_server("sha256sum /srv/media/Work/big.bin").split()[0] == asked, "and the original is whole")
+        sh(f"rm -rf '{B}'/*; echo")
+        start(f"{MOVES}")
+    finally:
+        subprocess.run(["docker", "unpause", "kamiro-smb"], capture_output=True)
+        line(True)
+        on_server("rm -rf /srv/media/Work")
+        sh(f"rm -rf '{MOVES}' '{TRASH}'")
+
+
 def main():
     sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
     sh(f"cmd locale set-app-locales {PKG} --locales en")
@@ -1639,7 +1972,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "farbig": far_big, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")

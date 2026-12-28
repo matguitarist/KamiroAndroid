@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +37,7 @@ fun OtherSide(
     val here by nav.currentBackStackEntryAsState()
     val folder = here?.arguments?.getString("path")
     DisposableEffect(folder) {
-        if (folder == null) sides.folders -= Side.Right else sides.folders[Side.Right] = folder
+        if (folder == null || ServerPath.isShareList(folder)) sides.folders -= Side.Right else sides.folders[Side.Right] = folder
         onDispose { sides.folders -= Side.Right }
     }
     val own = remember(nav, pages) { pages.with { path, show -> nav.navigate(folderRoute(path, show)) } }

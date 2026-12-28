@@ -1,10 +1,11 @@
 package io.github.matguitarist.kamiro.data
 
+import io.github.matguitarist.kamiro.server.ServerPath
+import io.github.matguitarist.kamiro.server.pathOf
 import io.github.matguitarist.androidlib.log.AppLog
 import io.github.matguitarist.kamiro.model.FileItem
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Paths
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -76,7 +77,7 @@ class PhoneFiles(
         val kept = items.filterNot { isAtOrUnder(it.path, paths) }
         val now = System.currentTimeMillis()
         val fresh = paths.filterNot(::isLeftOut).flatMap { path ->
-            val item = FolderReader.item(Paths.get(path)) ?: return@flatMap emptyList()
+            val item = FolderReader.item(pathOf(path)) ?: return@flatMap emptyList()
             listOf(item) + if (item.isFolder) walk(path) else emptyList()
         }
         return kept + fresh.distinctBy { it.path }.map { it.copy(added = now) }
@@ -106,17 +107,17 @@ class PhoneFiles(
                 val path = "$folder/$name"
                 if (isLeftOut(path)) continue
                 val old = here?.get(name)
-                val item = old ?: FolderReader.item(Paths.get(path))?.also(onNew) ?: continue
+                val item = old ?: FolderReader.item(pathOf(path))?.also(onNew) ?: continue
                 all += item
                 // A link could lead back up.
-                if (item.isFolder && (old != null || !Files.isSymbolicLink(Paths.get(path)))) left += path
+                if (item.isFolder && (old != null || !Files.isSymbolicLink(pathOf(path)))) left += path
             }
         }
         return all
     }
 
-    /** The trash, and copies that aren't whole yet. */
-    private fun isLeftOut(path: String) = skip(path) || "/.Kamiro-copy-" in path || path.startsWith("$home/.Kamiro-trash")
+    /** The trash, copies that aren't whole yet, and what's on a server. */
+    private fun isLeftOut(path: String) = skip(path) || ServerPath.isOne(path) || "/.Kamiro-copy-" in path || path.startsWith("$home/.Kamiro-trash")
 
     private companion object {
         /** Milliseconds between two looks at what's found so far. */

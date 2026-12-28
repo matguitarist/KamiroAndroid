@@ -1,5 +1,11 @@
 package io.github.matguitarist.kamiro.work
 
+import java.nio.file.attribute.BasicFileAttributes
+import io.github.matguitarist.kamiro.files.Aside
+import io.github.matguitarist.kamiro.data.Servers
+import io.github.matguitarist.kamiro.server.isOnServer
+import io.github.matguitarist.kamiro.server.ServerPath
+import io.github.matguitarist.kamiro.server.pathOf
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.os.SystemClock
@@ -44,7 +50,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
@@ -111,6 +116,7 @@ class FileWork(
     /** Something was sent to a folder. */
     private val onSent: (folder: String) -> Unit,
     private val drives: Drives,
+    private val servers: Servers,
     private val trashDays: () -> Int,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -118,7 +124,7 @@ class FileWork(
     /** One password at a time. */
     private val asking = Mutex()
     private val disk = Disk()
-    private val home = Paths.get(Storage.home)
+    private val home = pathOf(Storage.home)
     private var trash = trashes(home.resolve(trashName()))
     private val journal = Journal(File(app.filesDir, "transfer"))
     private val store = app.getSharedPreferences("work", Context.MODE_PRIVATE)
@@ -146,10 +152,15 @@ class FileWork(
     val changed: SharedFlow<List<String>> field = MutableSharedFlow<List<String>>(extraBufferCapacity = 64)
     val trashed: StateFlow<List<TrashRow>> field = MutableStateFlow<List<TrashRow>>(emptyList())
 
+    private val cleaning = Any()
+
     init {
         job(turn) {
             journal.read()?.let { cut ->
                 AppLog.w("Work", "A transfer was cut short: ${cut.left.size} items left")
+                // A server may be out of reach now: its unfinished copy goes when it's back.
+                val part = cut.part
+                if (part?.isOnServer == true) keepLeftovers(listOf(part))
                 journal.clean(cut, disk)
                 if (cut.left.isNotEmpty()) interrupted.value = cut
             }
@@ -164,26 +175,32 @@ class FileWork(
                 readTrash()
             }
         }
+        scope.launch { servers.answering.collect { if (true in it.values) cleanDrives() } }
     }
 
     /** Debug and test copies keep their own trash, so trying things never touches the real one. */
     private fun trashName() = ".Kamiro-trash" + app.packageName.substringAfter("kamiro").replace('.', '-')
 
-    private fun trashes(folder: Path) = Trashes(Trash(folder, home, disk)) {
-        drives.all.value.filter { it.isOpen }.map { drive -> Paths.get(drive.path).let { Trash(it.resolve(trashName()), it, disk) } }
+    private fun trashes(folder: Path) = Trashes(Trash(folder, home, disk), Aside(disk)) {
+        drives.all.value.filter { it.isOpen }.map { drive -> pathOf(drive.path).let { Trash(it.resolve(trashName()), it, disk) } }
     }
 
-    fun isInTrash(path: String): Boolean = trash.holds(Paths.get(path))
+    fun isInTrash(path: String): Boolean = trash.holds(pathOf(path))
 
-    /** Removes the unfinished copies left on drives that were pulled out, once they're back. */
-    private fun cleanDrives() {
+    /** Removes the unfinished copies left on drives that were pulled out, or on servers out of reach, once they're back. */
+    private fun cleanDrives() = synchronized(cleaning) {
         val left = store.getStringSet(LEFTOVERS, null).orEmpty().toSet()
         val cleaned = left.filterTo(HashSet()) { name ->
-            val path = Paths.get(name)
-            if (Disk.isHiddenCopy(path) && !isUnplugged(name) && disk.exists(path)) runCatching { disk.deleteTree(path) }
-            !isUnplugged(name) && !disk.exists(path)
+            val path = pathOf(name)
+            try {
+                if (isUnplugged(name) || isAway(name)) return@filterTo false
+                if (Disk.isHiddenCopy(path) && disk.exists(path)) disk.deleteTree(path)
+                !disk.exists(path)
+            } catch (_: IOException) {
+                false
+            }
         }
-        if (cleaned.isNotEmpty()) store.edit { putStringSet(LEFTOVERS, left - cleaned) }
+        if (cleaned.isNotEmpty()) store.edit { putStringSet(LEFTOVERS, store.getStringSet(LEFTOVERS, null).orEmpty() - cleaned) }
     }
 
     private fun keepLeftovers(paths: List<Path>) {
@@ -194,6 +211,8 @@ class FileWork(
     private fun isUnplugged(path: String) = path.startsWith("/storage/") && !path.startsWith("/storage/emulated/") &&
         drives.all.value.none { path == it.path || path.startsWith(it.path + "/") }
 
+    private fun isAway(path: String) = ServerPath.isOne(path) && servers.answering.value[ServerPath.of(path).host] != true
+
     /** What fails when a drive leaves gives all sorts of errors: the person is told about the drive. */
     private fun named(failures: List<Failure>, places: List<String>): List<Failure> {
         if (failures.isEmpty()) return failures
@@ -203,7 +222,7 @@ class FileWork(
 
     /** For tools/test-android.py: a trash inside the sample folder. */
     fun useTrash(folder: String) {
-        trash = trashes(Paths.get(folder))
+        trash = trashes(pathOf(folder))
         refreshTrash()
     }
 
@@ -251,7 +270,7 @@ class FileWork(
         onSent(folder)
         job(turn) {
             val outcome = running(deed, loads.size) { progress ->
-                Transfer(disk, trash, app.getString(R.string.copy_word), journal, stopping::get, ::ask, progress).run(loads, Paths.get(folder))
+                Transfer(disk, trash, app.getString(R.string.copy_word), journal, stopping::get, ::ask, progress).run(loads, pathOf(folder))
             }
             if (outcome.missing > 0) onUntouched()
             keepLeftovers(outcome.leftovers)
@@ -302,7 +321,7 @@ class FileWork(
         onSent(folder)
         var whole = false
         job(turn) {
-            val outcome = running(Deed.Saved, items.size) { progress -> Receive(disk, journal, stopping::get, progress).run(items, Paths.get(folder)) }
+            val outcome = running(Deed.Saved, items.size) { progress -> Receive(disk, journal, stopping::get, progress).run(items, pathOf(folder)) }
             keepLeftovers(outcome.leftovers)
             finish(Done(Deed.Saved, outcome.placed.size, outcome.changes), named(outcome.failures, listOf(folder)), outcome.missing)
             whole = outcome.placed.size == items.size
@@ -315,19 +334,35 @@ class FileWork(
     private val books = LinkedHashMap<String, ZipBook>()
 
     /** What's in the zip at [path]. The last ones stay open: going from one of their folders to another reads nothing. */
-    @Synchronized
-    fun book(path: String): ZipBook {
+    fun book(path: String): ZipBook = synchronized(books) {
         val key = bookKey(path)
         books[key]?.let { return it }
         val start = SystemClock.elapsedRealtime()
-        return ZipBook(Paths.get(path)).also {
+        val file = pathOf(path)
+        ZipBook(file, if (file.isOnServer) fetched(file, key) else file).also {
             AppLog.d("Zip", "read ${it.items.size} items in ${SystemClock.elapsedRealtime() - start} ms")
             if (books.size >= OPEN_BOOKS) books.remove(books.keys.first())
             books[key] = it
         }
     }
 
-    private fun bookKey(path: String) = File(path).let { "$path ${it.lastModified()} ${it.length()}" }
+    private fun bookKey(path: String) = Files.readAttributes(pathOf(path), BasicFileAttributes::class.java).let { "$path ${it.lastModifiedTime().toMillis()} ${it.size()}" }
+
+    private fun lookFolder(key: String) =
+        File(looks, MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) })
+
+    /** A server's zip, copied where only Kamiro goes: a zip is read here and there, which takes a file of the phone. */
+    private fun fetched(file: Path, key: String): Path {
+        val folder = File(lookFolder(key).path + "-zip").apply { mkdirs() }
+        val whole = File(folder, "whole.zip")
+        if (!whole.exists()) {
+            if (Files.size(file) > folder.usableSpace) throw IOException("No space left on the phone")
+            val part = File(folder, "part")
+            Files.newInputStream(file).use { input -> part.outputStream().use { input.copyTo(it, 1 shl 20) } }
+            part.renameTo(whole)
+        }
+        return whole.toPath()
+    }
 
     /** Asks for the password until it's the right one. False when the person gives up. */
     private suspend fun unlock(book: ZipBook): Boolean {
@@ -367,7 +402,7 @@ class FileWork(
                 var missing = 0L
                 for (book in ready) {
                     val outcome = running(Deed.Extracted, 1) { progress ->
-                        Unpack(disk, journal, stopping::get, progress).run(book, only, into?.let { Paths.get(it) } ?: book.file.parent, book.password)
+                        Unpack(disk, journal, stopping::get, progress).run(book, only, into?.let { pathOf(it) } ?: book.file.parent, book.password)
                     }
                     changes += outcome.changes
                     failures += outcome.failures
@@ -385,7 +420,7 @@ class FileWork(
         try {
             val book = book(path)
             if (!unlock(book)) return@withContext null
-            val folder = File(looks, MessageDigest.getInstance("SHA-1").digest(bookKey(path).toByteArray()).joinToString("") { "%02x".format(it) })
+            val folder = lookFolder(bookKey(path))
             val new = items.filter { File(folder, it.path).length() != it.size || !File(folder, it.path).exists() }
             val missing = book.weigh(new) - app.cacheDir.usableSpace
             if (missing > 0) {
@@ -417,7 +452,7 @@ class FileWork(
 
     fun compress(items: List<FileItem>, folder: String, name: String, password: String) = job(turn) {
         val outcome = running(Deed.Compressed, items.size) { progress ->
-            Pack(disk, journal, stopping::get, progress).run(items.map { Paths.get(it.path) }, Paths.get(folder), name.trim(), password.ifEmpty { null })
+            Pack(disk, journal, stopping::get, progress).run(items.map { pathOf(it.path) }, pathOf(folder), name.trim(), password.ifEmpty { null })
         }
         finish(Done(Deed.Compressed, items.size, outcome.changes), outcome.failures, outcome.missing)
         outcome.placed.firstOrNull()?.let { reveal.value = it.toString() }
@@ -433,24 +468,25 @@ class FileWork(
         val count = lines.count { it.isChanged }
         val (changes, failures) = shown(Deed.Renamed, count) { progress -> RenameBatch.rename(lines, disk) { progress(Progress(count, it)) } }
         finish(Done(Deed.Renamed, (count - failures.size).coerceAtLeast(1), changes), failures)
-        lines.firstOrNull { it.isChanged }?.let { reveal.value = Paths.get(it.item.path).resolveSibling(it.new).toString() }
+        lines.firstOrNull { it.isChanged }?.let { reveal.value = pathOf(it.item.path).resolveSibling(it.new).toString() }
     }
 
     /** What isn't about files, to say it the same way. */
     fun say(deed: Deed) { news.value = Done(deed, 1) }
 
     suspend fun checkName(name: String, folder: String, current: String?): NameProblem? = withContext(Dispatchers.IO) {
-        NameCheck.problem(name, Paths.get(folder), current?.let { Paths.get(it) }, disk)
+        // What a server has to say about it comes when the name is given.
+        try { NameCheck.problem(name, pathOf(folder), current?.let { pathOf(it) }, disk) } catch (_: IOException) { null }
     }
 
     /** The name itself, or "name 2" when it's taken in the folder. */
     suspend fun freeName(name: String, folder: String, isFolder: Boolean): String = withContext(Dispatchers.IO) {
-        Naming.free(name, isFolder) { disk.exists(Paths.get(folder).resolve(it)) }
+        try { Naming.free(name, isFolder) { disk.exists(pathOf(folder).resolve(it)) } } catch (_: IOException) { name }
     }
 
     /** Null when it's done, or why it couldn't be. */
     suspend fun rename(item: FileItem, name: String): Reason? = one {
-        val from = Paths.get(item.path)
+        val from = pathOf(item.path)
         val to = from.resolveSibling(name.trim())
         disk.rename(from, to)
         finish(Done(Deed.Renamed, 1, listOf(Change.Moved(from, to))))
@@ -458,7 +494,7 @@ class FileWork(
     }
 
     suspend fun make(folder: String, name: String, isFolder: Boolean): Reason? = one {
-        val path = Paths.get(folder).resolve(name.trim())
+        val path = pathOf(folder).resolve(name.trim())
         if (isFolder) Files.createDirectory(path) else Files.createFile(path)
         finish(Done(Deed.Made, 1, listOf(Change.Made(path))))
         reveal.value = path.toString()
@@ -483,7 +519,7 @@ class FileWork(
         shown(Deed.Trashed, items.size) { progress ->
             var at = 0
             try {
-                trash.put(items.map { Paths.get(it.path) }) { path, result ->
+                trash.put(items.map { pathOf(it.path) }) { path, result ->
                     result.onSuccess { changes += Change.ToTrash(it) }.onFailure { failures += Failure(path.fileName.toString(), reasonOf(it)) }
                     progress(Progress(items.size, ++at, name = path.fileName.toString()))
                     if (alone && stopping.get()) throw Stopped()
@@ -510,6 +546,18 @@ class FileWork(
         trash.tidy()
         val count = rows.size - failures.size
         news.value = Done(Deed.Deleted, count).takeIf { count > 0 }
+        tell(failures)
+    }
+
+    /** Items of a server, for good: there's no trash there. The page asked first. */
+    fun deleteFar(items: List<FileItem>) = job {
+        val gone = mutableListOf<String>()
+        val failures = each(Deed.Deleted, items, { it.name }) {
+            disk.deleteTree(pathOf(it.path))
+            gone += it.path
+        }
+        scan(gone)
+        news.value = Done(Deed.Deleted, gone.size).takeIf { gone.isNotEmpty() }
         tell(failures)
     }
 
@@ -576,14 +624,16 @@ class FileWork(
 
     fun revealed() { reveal.value = null }
 
-    private fun finish(what: Done, failures: List<Failure> = emptyList(), missing: Long = 0) {
-        if (what.changes.isNotEmpty()) {
-            remember(what)
+    private fun finish(all: Done, failures: List<Failure> = emptyList(), missing: Long = 0) {
+        if (all.changes.isNotEmpty()) {
+            // Undoing a new item puts it in the trash, and a server has none: rather no Undo than one that deletes.
+            val what = Done(all.deed, all.count, all.changes.filterNot { it is Change.Made && it.path.isOnServer })
+            if (what.changes.isNotEmpty()) remember(what)
             what.changes.forEach { if (it is Change.Moved) onMoved(it.from.toString(), it.to.toString()) }
             news.value = what
-            scan(what.changes.flatMap(::paths))
+            scan(all.changes.flatMap(::paths))
         }
-        tell(failures, missing, what.deed)
+        tell(failures, missing, all.deed)
     }
 
     private fun tell(failures: List<Failure>, missing: Long = 0, deed: Deed? = null) {
@@ -602,7 +652,7 @@ class FileWork(
     /** Tells Android's index, so the gallery and the other apps see the change. */
     private fun scan(paths: List<String>) {
         changed.tryEmit(paths)
-        paths.chunked(500).forEach { MediaScannerConnection.scanFile(app, it.toTypedArray(), null, null) }
+        paths.filterNot(ServerPath::isOne).chunked(500).forEach { MediaScannerConnection.scanFile(app, it.toTypedArray(), null, null) }
     }
 
     /** With [after], it waits for its turn. */

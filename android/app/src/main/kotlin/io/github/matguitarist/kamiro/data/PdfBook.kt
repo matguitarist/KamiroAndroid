@@ -51,7 +51,7 @@ class PdfBook private constructor(private val renderer: PdfRenderer) {
 
         suspend fun open(path: String): Opening = withContext(Dispatchers.IO) {
             try {
-                Opening.Ready(PdfBook(PdfRenderer(ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY))))
+                Opening.Ready(PdfBook(OpenedFile.pdf(path)))
             } catch (_: SecurityException) {
                 Opening.Locked
             } catch (error: IOException) {

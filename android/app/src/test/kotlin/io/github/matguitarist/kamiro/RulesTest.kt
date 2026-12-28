@@ -124,5 +124,7 @@ class PathTest {
         )
         assertEquals(listOf(Crumb("Internal storage", home)), Crumbs.of(home, roots))
         assertEquals(listOf(Crumb("/", "/"), Crumb("storage", "/storage")), Crumbs.of("/storage", roots))
+        assertEquals(listOf(Crumb("tower", "smb://tower"), Crumb("Media", "smb://tower/Media")), Crumbs.of("smb://tower/Media", roots))
+        assertEquals(listOf(Crumb("My server", "smb://tower")), Crumbs.of("smb://tower", roots + StorageRoot("smb://tower", "My server")))
     }
 }

@@ -9,11 +9,14 @@ composeBom = "2026.09.00"
 navigationCompose = "2.10.2"
 coroutines = "1.10.2"
 zip4j = "2.12.0"
+smbj = "0.15.0"
 junit = "4.13.2"
 
 [libraries]
 androidlib-shell = { module = "io.github.matguitarist.androidlib:shell", version.ref = "androidlib" }
 androidlib-log = { module = "io.github.matguitarist.androidlib:log", version.ref = "androidlib" }
+androidlib-store = { module = "io.github.matguitarist.androidlib:store", version.ref = "androidlib" }
+androidlib-discovery = { module = "io.github.matguitarist.androidlib:discovery", version.ref = "androidlib" }
 androidlib-markdown = { module = "io.github.matguitarist.androidlib:markdown", version.ref = "androidlib" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
@@ -28,6 +31,7 @@ navigation-compose = { module = "androidx.navigation:navigation-compose", versio
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
+smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

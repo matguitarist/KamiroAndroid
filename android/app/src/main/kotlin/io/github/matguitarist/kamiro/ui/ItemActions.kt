@@ -1,5 +1,7 @@
 package io.github.matguitarist.kamiro.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import io.github.matguitarist.kamiro.server.ServerPath
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+class Deleting(val items: List<FileItem>, val onYes: () -> Unit)
+
 /** What can be done with the items of a list, and what it asks on the way. New items go in [folder], when there's one. */
 @Stable
 class ItemActions(
@@ -67,6 +71,8 @@ class ItemActions(
     var noApp by mutableStateOf<FileItem?>(null)
     var naming by mutableStateOf<NameRequest?>(null)
     var unshared by mutableStateOf(false)
+    /** Items of a server, while the dialog asks whether they go for good. */
+    var deleting by mutableStateOf<Deleting?>(null)
     /** What's being sent somewhere, while the sheet asks where. */
     var sending by mutableStateOf<Sending?>(null)
     /** What goes in a zip, while the sheet asks for its name. */
@@ -106,6 +112,16 @@ class ItemActions(
         scope.launch {
             val type = withContext(Dispatchers.IO) { Selection.commonType(items.map(OpenFile::typeOf)) }
             if (OpenFile.share(context, items, type)) onShared() else unshared = true
+        }
+    }
+
+    /** To the trash. A server has none, so there it asks first. [onGoing] hears that it's under way. */
+    fun trash(items: List<FileItem>, onGoing: () -> Unit) {
+        if (items.any { ServerPath.isOne(it.path) }) {
+            deleting = Deleting(items) { work.deleteFar(items); onGoing() }
+        } else {
+            work.toTrash(items)
+            onGoing()
         }
     }
 
@@ -194,6 +210,16 @@ fun ItemDialogs(work: FileWork, actions: ItemActions, onDone: () -> Unit) {
     if (actions.properties.isNotEmpty()) PropertiesSheet(actions.properties) { actions.properties = emptyList() }
     actions.sending?.let { sending -> DestinationSheet(sending, work, onSent = onDone) { actions.sending = null } }
     actions.compressing?.let { asked -> CompressSheet(asked, work, onDone) { actions.compressing = null } }
+    actions.deleting?.let { asked ->
+        AlertDialog(
+            onDismissRequest = { actions.deleting = null },
+            modifier = Modifier.tagged(),
+            title = { Text(pluralStringResource(R.plurals.delete_title, asked.items.size, asked.items.size)) },
+            text = { Text(stringResource(R.string.delete_hint_far)) },
+            confirmButton = { TextButton({ actions.deleting = null; asked.onYes() }, Modifier.testTag("delete")) { Text(stringResource(R.string.delete_short)) } },
+            dismissButton = { TextButton({ actions.deleting = null }, Modifier.testTag("cancel")) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     if (actions.unshared) {
         AlertDialog(
             onDismissRequest = { actions.unshared = false },
@@ -210,11 +236,14 @@ fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileIt
     bars.Take()
     val place = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
     LocalPicking.current?.let { return PickBar(it, chosen, place) }
+    val isShare = chosen.any { ServerPath.isShare(it.path) }
     OnShortcut { shortcut ->
+        // Nothing takes a whole share away.
+        if (isShare && shortcut != Shortcut.Copy) return@OnShortcut false
         when (shortcut) {
             Shortcut.Cut -> { work.cut(chosen); onLeave() }
             Shortcut.Copy -> { work.copy(chosen); onLeave() }
-            Shortcut.Trash -> { work.toTrash(chosen); onLeave() }
+            Shortcut.Trash -> actions.trash(chosen, onLeave)
             Shortcut.Rename -> actions.rename(chosen, onLeave)
             else -> return@OnShortcut false
         }
@@ -228,9 +257,9 @@ fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileIt
         fun add(text: Int, tag: String, act: () -> Unit) = add(MenuChoice(text, tag, act))
         if (one != null && inSearch) add(R.string.show_in_folder, "show-in-folder") { actions.showInFolder(one); onLeave() }
         add(R.string.copy_to, "copy-to") { actions.send(chosen, Way.Copy) }
-        add(R.string.move_to, "move-to") { actions.send(chosen, Way.Move) }
-        add(R.string.rename, "rename") { actions.rename(chosen, onLeave) }
-        add(R.string.compress, "compress") { actions.compress(chosen) }
+        if (!isShare) add(R.string.move_to, "move-to") { actions.send(chosen, Way.Move) }
+        if (!isShare) add(R.string.rename, "rename") { actions.rename(chosen, onLeave) }
+        if (!isShare) add(R.string.compress, "compress") { actions.compress(chosen) }
         if (zips != null) {
             add(R.string.extract_here, "extract-here") { work.extract(zips, null); onLeave() }
             add(R.string.extract_to, "extract-to") { actions.extractTo(zips) }
@@ -245,7 +274,7 @@ fun BoxScope.ChosenBar(work: FileWork, actions: ItemActions, chosen: List<FileIt
         onCut = { work.cut(chosen); onLeave() },
         onCopy = { work.copy(chosen); onLeave() },
         onShare = { actions.share(chosen, onLeave) },
-        onTrash = { work.toTrash(chosen); onLeave() },
+        onTrash = { actions.trash(chosen, onLeave) },
     )
 }
 

@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -71,9 +72,11 @@ fun SelectionBar(
 ) {
     var more by remember { mutableStateOf(false) }
     val shareable = Selection.canShare(chosen)
+    val isFar = chosen.any { ServerPath.isOne(it.path) }
+    val isShare = chosen.any { ServerPath.isShare(it.path) }
     FloatingBar(modifier) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            BarButton(Icons.Outlined.ContentCut, stringResource(R.string.cut), "cut", Modifier.weight(1f), onClick = onCut)
+            BarButton(Icons.Outlined.ContentCut, stringResource(R.string.cut), "cut", Modifier.weight(1f), enabled = !isShare, onClick = onCut)
             BarButton(Icons.Outlined.ContentCopy, stringResource(R.string.copy), "copy", Modifier.weight(1f), onClick = onCopy)
             BarButton(
                 Icons.Outlined.Share, stringResource(R.string.share_short), "share", Modifier.weight(1f),
@@ -81,8 +84,8 @@ fun SelectionBar(
                 enabled = shareable, onClick = onShare,
             )
             BarButton(
-                Icons.Outlined.Delete, stringResource(R.string.trash_short), "trash", Modifier.weight(1f),
-                spoken = stringResource(R.string.move_to_trash), onClick = onTrash,
+                Icons.Outlined.Delete, stringResource(if (isFar) R.string.delete_short else R.string.trash_short), "trash", Modifier.weight(1f),
+                spoken = stringResource(if (isFar) R.string.delete_now else R.string.move_to_trash), enabled = !isShare, onClick = onTrash,
             )
             Box(Modifier.weight(1f)) {
                 BarButton(Icons.Outlined.MoreVert, stringResource(R.string.more), "selection-more", Modifier.fillMaxWidth()) { more = true }

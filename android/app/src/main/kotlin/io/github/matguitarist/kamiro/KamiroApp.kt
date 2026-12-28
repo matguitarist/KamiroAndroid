@@ -8,6 +8,8 @@ import io.github.matguitarist.androidlib.log.AppLog
 import io.github.matguitarist.androidlib.shell.AppLock
 import io.github.matguitarist.kamiro.data.Drives
 import io.github.matguitarist.kamiro.data.FolderSizes
+import io.github.matguitarist.kamiro.data.OpenedFile
+import io.github.matguitarist.kamiro.data.Servers
 import io.github.matguitarist.kamiro.data.Settings
 import io.github.matguitarist.kamiro.data.Thumbnails
 import io.github.matguitarist.kamiro.model.LockRule
@@ -26,6 +28,8 @@ class KamiroApp : Application() {
         private set
     lateinit var drives: Drives
         private set
+    lateinit var servers: Servers
+        private set
     val sizes = FolderSizes()
 
     private lateinit var lock: LockRule
@@ -37,9 +41,11 @@ class KamiroApp : Application() {
         super.onCreate()
         AppLog.init(this, logcatTag = if (BuildConfig.DEBUG) "Kamiro" else null)
         settings = Settings(this)
-        thumbnails = Thumbnails(this)
         drives = Drives(this)
-        work = FileWork(this, onMoved = settings::moved, onSent = settings::sentTo, drives) { settings.trashDays.value }
+        OpenedFile.init(this)
+        servers = Servers(this)
+        thumbnails = Thumbnails(this) { servers.isNear }
+        work = FileWork(this, onMoved = settings::moved, onSent = settings::sentTo, drives, servers) { settings.trashDays.value }
         MainScope().launch { work.changed.collect(sizes::changed) }
         lock = LockRule(settings.appLock.value, SystemClock::elapsedRealtime)
         closed.value = lock.isLocked

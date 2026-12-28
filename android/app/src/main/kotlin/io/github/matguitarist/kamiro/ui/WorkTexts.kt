@@ -96,6 +96,8 @@ val Reason.label: Int
         Reason.ReadOnly -> R.string.why_read_only
         Reason.TooBig -> R.string.why_too_big
         Reason.Unplugged -> R.string.why_unplugged
+        Reason.Away -> R.string.why_away
+        Reason.Letters -> R.string.why_letters
         Reason.Other -> R.string.why_other
     }
 

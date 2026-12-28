@@ -541,7 +541,14 @@ Acceptance:
 - [live] Servers on the Wi-Fi are offered by name when they announce themselves (AndroidLib's `:discovery`); an address can be typed.
 - [unit] The password is kept encrypted by the Keystore (`:store`); a wrong one says so, and SMB1 is refused.
 - [live] Away from home, the server's row says it can't be reached within 3 seconds, and the rest of Kamiro never waits for it.
-Status: todo
+UX:
+- Flow: Home › Add a server → Android asks once for the local network → tap a server found, or type an address → user name, password → Connect → its shares. On its row, ⋮ › Edit or Remove
+- Surface: a full screen (several fields with the keyboard up); the row is a tile under Locations
+- States: looking; none found, type an address; no permission, with Allow; wrong name or password under the fields; doesn't answer, SMB 1 only, refused, under the address; the row says its address or "Can't be reached"
+- Words: "Add a server" / « Ajouter un serveur », "Leave both empty to go in as a guest." / « Laissez les deux vides pour entrer comme invité. », "Remove “Tower” from Kamiro?" / « Retirer « Tower » de Kamiro ? »
+- Access: Next goes from field to field, Done connects; errors are read out; the password can be shown
+Status: built 2026-12-28, waits on the owner's look
+Built: smbj 0.15.0 (approved 2026-12-28), SMB 2 and 3, encryption when the server wants it. Checked with Samba 4.23 in Docker, not yet with the owner's Unraid. A server that announced itself is found again when its address changes.
 
 ### S-046 Browse my server
 As the user, I go through the shares like any folder.
@@ -550,7 +557,14 @@ Depends: S-045
 Acceptance:
 - [live] The same list, sort, selection and Properties; thumbnails only on Wi-Fi.
 - [live] A dropped connection comes back by itself once, then says so with Try again.
-Status: todo
+UX:
+- Flow: Home › the server → a share → folders as anywhere → a picture, video, PDF, text or zip opens in Kamiro, anything else in another app, read as it goes
+- Surface: the same pages as the phone's folders
+- States: no answer, password refused, closed folder, not Kamiro's server anymore: each says so, with Try again, Edit server or Add a server
+- Words: "The server doesn’t answer. It may be off, or on another network." / « Le serveur ne répond pas. Il est peut-être éteint, ou sur un autre réseau. »
+- Access: as the other lists; a whole share can't be cut, renamed or deleted
+Status: built 2026-12-28, waits on the owner's look
+Built: no folder sizes, item counts or Disk usage there, which would read the whole server, and Search doesn't look there. Another computer's change shows after a pull on the list.
 
 ### S-047 Copy to and from my server
 As the user, I copy and move files between the phone and the server, both ways.
@@ -560,7 +574,14 @@ Acceptance:
 - [live] A 2 GB file goes both ways with the same SHA-256; losing Wi-Fi in the middle leaves no half file under the real name.
 - [unit] The server has no trash: Delete there says it's for good and asks first.
 - [live] Speed measured against Solid Explorer on the same file, before settling on the SMB library.
-Status: todo
+UX:
+- Flow: the same Cut, Copy, Paste, Copy to and dragging; Delete asks, then deletes for good
+- Surface: the transfer card; an `AlertDialog` before deleting
+- States: a server lost in the middle says "the server didn’t answer", and the unfinished copy goes; one left on the server goes when it's back
+- Words: "A server has no trash. This can’t be undone." / « Un serveur n’a pas de corbeille. Cette action est irréversible. »
+- Access: as the phone's folders
+Status: built 2026-12-28, needs the owner's server for the last line
+Built: 2 GB both ways with the same SHA-256. 35 MB/s through the USB cable, which is all it gives (34 measured without Kamiro). Not compared with Solid Explorer yet. A move, copy or rename there can be undone; a new item or a Replace can't, since there's no trash.
 
 ### S-048 Two folders side by side
 As the user, with the phone on its side, or on a tablet, I see two folders and drag between them.

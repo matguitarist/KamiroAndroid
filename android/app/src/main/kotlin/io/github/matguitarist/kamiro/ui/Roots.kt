@@ -14,13 +14,16 @@ import io.github.matguitarist.kamiro.data.Storage
 import io.github.matguitarist.kamiro.model.Crumbs
 import io.github.matguitarist.kamiro.model.StorageRoot
 
-/** The phone's storage and the drives plugged in, by the names people know. */
+/** The phone's storage, the drives plugged in and the person's servers, by the names people know. */
 @Composable
 fun rememberRoots(): List<StorageRoot> {
     val app = LocalContext.current.applicationContext as KamiroApp
     val drives by app.drives.all.collectAsStateWithLifecycle()
+    val servers by app.servers.all.collectAsStateWithLifecycle()
     val home = stringResource(R.string.internal_storage)
-    return remember(drives, home) { listOf(StorageRoot(Storage.home, home)) + drives.map { StorageRoot(it.path, it.name) } }
+    return remember(drives, servers, home) {
+        listOf(StorageRoot(Storage.home, home)) + drives.map { StorageRoot(it.path, it.name) } + servers.map { StorageRoot(it.path, it.name) }
+    }
 }
 
 /** Where an item is: "Documents/Taxes", "USB drive/Photos", or the storage's name alone. */

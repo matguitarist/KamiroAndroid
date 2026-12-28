@@ -13,6 +13,10 @@ object PathInput {
         }
         if (path.startsWith("file://")) path = decode(path.removePrefix("file://").removePrefix("localhost"))
         if (path.isEmpty()) return null
+        if (path.startsWith(SERVER, ignoreCase = true)) return onServer(path.drop(SERVER.length))
+        // As Windows writes it.
+        if (path.startsWith("\\\\")) return onServer(path.drop(2).replace('\\', '/'))
+        if (current.startsWith(SERVER) && !path.startsWith("/") && !path.startsWith("~")) return onServer("${current.drop(SERVER.length)}/$path")
         path = when {
             path == "~" || path.startsWith("~/") -> home + path.drop(1)
             path == "/sdcard" || path.startsWith("/sdcard/") -> home + path.removePrefix("/sdcard")
@@ -20,6 +24,13 @@ object PathInput {
             else -> "$current/$path"
         }
         return tidy(path)
+    }
+
+    private const val SERVER = "smb://"
+
+    private fun onServer(rest: String): String? {
+        val host = rest.trimStart('/').substringBefore('/').lowercase()
+        return if (host.isEmpty()) null else SERVER + host + tidy(rest.trimStart('/').substringAfter('/', "")).trimEnd('/')
     }
 
     /** Without "." and "..", doubled slashes, or a slash at the end. */

@@ -1,5 +1,6 @@
 package io.github.matguitarist.kamiro.ui
 
+import io.github.matguitarist.kamiro.server.ServerPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,11 +136,12 @@ fun FolderScreen(
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
 
+    val isShareList = ServerPath.isShareList(model.path)
     val roots = rememberRoots()
     val crumbs = remember(model.path, roots) { Crumbs.of(model.path, roots) }
     if (picking == null) OnShortcut { shortcut ->
         when (shortcut) {
-            Shortcut.Paste -> work.paste(model.path)
+            Shortcut.Paste -> if (isShareList) return@OnShortcut false else work.paste(model.path)
             Shortcut.Undo -> work.undo()
             Shortcut.SelectAll -> model.selection = selection.all(items)
             Shortcut.Find -> model.filter = filter.orEmpty()
@@ -173,7 +175,7 @@ fun FolderScreen(
                         IconButton({ model.filter = "" }, Modifier.testTag("filter")) {
                             Icon(Icons.Outlined.Search, stringResource(R.string.filter_hint))
                         }
-                        if (picking == null) Box {
+                        if (picking == null && !isShareList) Box {
                             IconButton({ making = true }, Modifier.testTag("new")) {
                                 Icon(Icons.Outlined.Add, stringResource(R.string.new_item))
                             }
@@ -190,7 +192,8 @@ fun FolderScreen(
                                 pathMenu, { pathMenu = false }, { OpenFile.copyText(context, model.path) }, { typing = true },
                                 undoable?.let { done -> stringResource(done.deed.undoLabel) to { work.undo(done) } },
                                 pin = (if (model.path in pins) R.string.unpin else R.string.pin_to_home) to { togglePin(settings, work, model.path) },
-                                onUsage = { pages.usage(model.path) },
+                                // Adding up a whole server would take minutes.
+                                onUsage = if (model.host == null) ({ pages.usage(model.path) }) else null,
                                 onProperties = { scope.launch { model.itself()?.let { actions.properties = listOf(it) } } },
                             )
                         }
@@ -241,7 +244,8 @@ fun FolderScreen(
             val onDrive = model.path.startsWith("/storage/") && !model.path.startsWith(Storage.home)
             when (val now = state) {
                 FolderState.Loading -> Waiting()
-                FolderState.Closed -> Message(Icons.Outlined.Lock, stringResource(if (roots.any { it.path == model.path }) R.string.drive_closed else R.string.folder_closed))
+                is FolderState.Out -> OutOfServer(now.why, model.host.orEmpty(), pages) { scope.launch { model.servers.look() }; scope.launch { model.refresh() } }
+                FolderState.Closed -> Message(Icons.Outlined.Lock, stringResource(if (model.host != null) R.string.server_closed else if (roots.any { it.path == model.path }) R.string.drive_closed else R.string.folder_closed))
                 FolderState.Gone -> Message(Icons.Outlined.FolderOff, stringResource(if (onDrive && roots.none { model.path.startsWith(it.path) }) R.string.drive_gone else R.string.folder_gone))
                 is FolderState.Shown ->
                     if (now.items.isEmpty()) {

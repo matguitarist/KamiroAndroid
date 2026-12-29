@@ -12,6 +12,7 @@ import io.github.matguitarist.kamiro.data.OpenedFile
 import io.github.matguitarist.kamiro.data.Servers
 import io.github.matguitarist.kamiro.data.Settings
 import io.github.matguitarist.kamiro.data.Thumbnails
+import io.github.matguitarist.kamiro.data.Updates
 import io.github.matguitarist.kamiro.model.LockRule
 import io.github.matguitarist.kamiro.work.FileWork
 import kotlinx.coroutines.MainScope
@@ -30,6 +31,8 @@ class KamiroApp : Application() {
         private set
     lateinit var servers: Servers
         private set
+    lateinit var updates: Updates
+        private set
     val sizes = FolderSizes()
 
     private lateinit var lock: LockRule
@@ -41,6 +44,7 @@ class KamiroApp : Application() {
         super.onCreate()
         AppLog.init(this, logcatTag = if (BuildConfig.DEBUG) "Kamiro" else null)
         settings = Settings(this)
+        updates = Updates(this, settings)
         drives = Drives(this)
         OpenedFile.init(this)
         servers = Servers(this)

@@ -6,4 +6,6 @@
     <root-path name="drives" path="storage/" />
     <!-- Copies of what's opened in a zip. -->
     <cache-path name="zip" path="zip/" />
+    <!-- A newer Kamiro, for Android's installer. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

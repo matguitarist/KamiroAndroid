@@ -4,11 +4,15 @@
 Needs tools/seed-tree.sh once and the test copy installed (tools/snap-android.sh installs it). Stops at the first FAIL.
 Only writes inside Kamiro-seed. Puts back the rotation it changes.
 """
+import hashlib
+import http.server
+import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -767,6 +771,136 @@ def settings():
     check(any("90 days" in (node[0] or "") for node in screen()), "and its page says so", [n[0] for n in screen() if n[0]])
     start("", page="settings")
     tap("trash-days"); tap("days-30"); time.sleep(0.5)
+
+
+def updates():
+    """A newer Kamiro, from a pretend GitHub on this Mac. NEXT_APK, a test copy with a higher version, is really installed."""
+    apk = os.environ.get("NEXT_APK")
+    asked = []
+    given = {"version": "99.0.0", "file": b"not an app", "sha256": "0" * 64}
+
+    class GitHub(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            body = given["file"]
+            if self.path == "/latest":
+                notes = "- **Tabs:** several folders at once.\n- Faster search.\n\n## Français\n\n- **Onglets :** plusieurs dossiers à la fois.\n\nSHA-256 of the APK: no one reads it here"
+                asset = {"name": "Kamiro.apk", "browser_download_url": f"http://localhost:{PORT}/Kamiro.apk", "size": len(body), "digest": "sha256:" + given["sha256"]}
+                body = json.dumps({"tag_name": "v" + given["version"], "name": "", "body": notes, "html_url": "", "assets": [asset]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            try:
+                if self.path != "/latest" and given.get("slow"):
+                    self.wfile.write(body[:4])
+                    time.sleep(12)
+                self.wfile.write(body)
+            except OSError:
+                pass  # stopped on the phone
+
+        def log_message(self, *_):
+            pass
+
+    def home(feed=True, page="home"):
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W --activity-clear-task -n {MAIN} {LAUNCHER} --es page {page} --es night {NIGHT}" + (f" --es updates http://localhost:{PORT}/latest" if feed else ""))
+        time.sleep(2)
+
+    def to_updates():
+        for _ in range(3):
+            sh("input swipe 540 1700 540 500 300")
+        time.sleep(0.8)
+
+    PORT = 8199
+    server = http.server.ThreadingHTTPServer(("localhost", PORT), GitHub)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
+    try:
+        home()
+        wait("Kamiro 99.0.0 is available")
+        check(asked == ["/latest"], "Home says there's a newer Kamiro", asked)
+        shot("update-home")
+        home(feed=False)
+        check(find("Kamiro 99.0.0 is available") and asked == ["/latest"], "and still does the next time, without asking again", asked)
+        tap("update")
+        wait("Tabs: several folders at once.")
+        check(not any("SHA-256" in (n[0] or "") or "Français" in (n[0] or "") for n in screen()), "what's new, in one language")
+        shot("update-sheet")
+        tap("update-get")
+        wait("This download isn’t a genuine Kamiro update, so it was deleted.")
+        ok("a download that isn't what GitHub says is refused")
+        shot("update-refused")
+        back()
+
+        given["sha256"] = hashlib.sha256(given["file"]).hexdigest()
+        home()
+        tap("update"); tap("update-get")
+        wait("This download isn’t a genuine Kamiro update, so it was deleted.")
+        ok("and so is a file that isn't a Kamiro")
+        back()
+
+        given["slow"] = True
+        tap("update")
+        left, top, right, bottom = wait("update-get")[3]
+        sh(f"input tap {(left + right) // 2} {(top + bottom) // 2}; sleep 1.5; input tap {right - 70} {(top + bottom) // 2}")
+        check(until(lambda: find("update-get")) and not find("update-problem"), "Cancel stops the download")
+        given["slow"] = False
+        back()
+
+        tap("update-later")
+        check(gone_or("Kamiro 99.0.0 is available"), "Not now takes it off Home")
+        home(feed=False)
+        check(not find("Kamiro 99.0.0 is available"), "for good")
+        home(feed=False, page="settings"); to_updates()
+        check(find("Kamiro 99.0.0 is available"), "Settings still says it")
+        shot("update-settings")
+
+        tap("update-auto")
+        before = len(asked)
+        home()
+        time.sleep(1)
+        check(len(asked) == before, "turned off, it doesn't ask", asked)
+        home(page="settings"); to_updates()
+        tap("update-auto")
+
+        given["version"] = "0.1.0"
+        home()
+        home(page="settings"); to_updates()
+        tap("update-ask")
+        wait("Kamiro is up to date.")
+        ok("asked by hand, it says when there's nothing newer")
+        server.shutdown(); server.server_close()
+        tap("update-ask")
+        wait("GitHub doesn’t answer. Check the connection, then try again.")
+        ok("and when it can't ask")
+
+        if apk:
+            given.update(version="99.0.0", file=open(apk, "rb").read())
+            given["sha256"] = hashlib.sha256(given["file"]).hexdigest()
+            server = http.server.ThreadingHTTPServer(("localhost", PORT), GitHub)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
+            home()
+            tap("update"); tap("update-get")
+            check(until(lambda: "packageinstaller" in in_front()), "a real one goes to Android's installer", in_front())
+            time.sleep(1.5)
+            shot("update-installer")
+            tap("Update")
+            if until(lambda: find("App scan recommended"), 8):
+                # Play Protect doesn't know this copy. It isn't sent to Google.
+                tap("More details"); time.sleep(1)
+                _, _, _, bottom = next(n[3] for n in screen() if "Install without scanning" in (n[0] or ""))
+                sh(f"input tap 540 {bottom - 26}")
+            version = lambda: re.search(r"versionName=(\S+)", sh(f"dumpsys package {PKG}")).group(1)
+            until(lambda: version() == "99.0.0", 40)
+            check(version() == "99.0.0", "and is installed", version())
+            home(feed=False)
+            check(not find("Kamiro 99.0.0 is available"), "Home doesn't offer what's installed")
+            print("     the test copy is 99.0.0 now: adb install -r -d puts the usual one back")
+    finally:
+        server.shutdown()
+        sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES default")
+        adb("reverse", "--remove", f"tcp:{PORT}")
 
 
 def spoken():
@@ -2079,7 +2213,7 @@ def main():
 
 if __name__ == "__main__":
     # A part by its name (look), or everything.
-    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "places": places, "returns": returns, "farbig": far_big, "browse": main}
+    parts = {"look": look, "moves": moves, "trash": trash, "share": share, "zips": zips, "pins": pins, "rename": rename, "sending": sending, "usage": usage, "saving": saving, "keys": keys, "settings": settings, "updates": updates, "spoken": spoken, "drive": drive, "sides": sides, "big": big, "tour": tour, "many": many, "search": search, "preview": preview, "pinch": pinching, "server": server, "far": far_files, "fartour": far_tour, "places": places, "returns": returns, "farbig": far_big, "browse": main}
     if len(sys.argv) > 1:
         sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
         sh(f"cmd locale set-app-locales {PKG} --locales {LANG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS")
@@ -2087,6 +2221,6 @@ if __name__ == "__main__":
             parts[name]()
         print(f"{passed} passed")
     else:
-        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "usage", "saving", "keys", "settings", "spoken", "drive", "sides", "search", "preview", "pinch", "big", "browse"):
+        for name in ("look", "moves", "trash", "many", "share", "zips", "pins", "rename", "sending", "usage", "saving", "keys", "settings", "updates", "spoken", "drive", "sides", "search", "preview", "pinch", "big", "browse"):
             parts[name]()
         print(f"{passed} passed")

@@ -45,6 +45,7 @@ The Mac app's words (`~/Developer/macos/Kamiro/docs/GLOSSARY.md`), in sentence c
 | Extract here, Extract to… | Take a zip's items out next to it, or in a folder to choose | Unzip here | Extraire ici, Extraire vers… |
 | Password | What a locked zip asks for | Key, passphrase, code | Mot de passe |
 | Drive * | An SD card or a USB drive that's plugged in | Volume, external storage, removable | Lecteur |
+| Update | A newer Kamiro, from its GitHub page | Upgrade, release, patch | Mise à jour |
 | Server | A computer on the person's network that shares files (SMB) | NAS, remote, host, network drive | Serveur |
 | Share | A folder at the top of a server; the action keeps the same word, as in Android | Volume | Partage |
 | Places * | The panel ☰ opens in a folder: Home, locations, pinned folders, trash | Sidebar, menu, drawer | Raccourcis |

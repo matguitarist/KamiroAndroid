@@ -123,6 +123,9 @@ fun HomeScreen(
     val servers by app.servers.all.collectAsStateWithLifecycle()
     val answering by app.servers.answering.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<Server?>(null) }
+    val updates by app.updates.now.collectAsStateWithLifecycle()
+    val later by settings.laterUpdate.collectAsStateWithLifecycle()
+    var updating by rememberSaveable { mutableStateOf(false) }
     val pins by settings.pins.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(page == "home-edit") }
     var gone by remember { mutableStateOf(emptySet<String>()) }
@@ -139,6 +142,7 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { app.servers.look() } }
+    LaunchedEffect(owner) { if (picking == null) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { app.updates.look() } }
     LaunchedEffect(pins, owner) {
         // Again each time Home comes back: a folder can go, and come back.
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { gone = withContext(Dispatchers.IO) { pins.filterNotTo(HashSet()) { ServerPath.isOne(it) || File(it).isDirectory } } }
@@ -169,6 +173,9 @@ fun HomeScreen(
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             SearchPill { onSearch(SearchQuery()) }
+            updates.found?.takeIf { picking == null && it.version != later }?.let {
+                UpdateCard(it.version, onOpen = { updating = true }, onLater = { settings.setLaterUpdate(it.version) })
+            }
             if (recent.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.recent)) }
@@ -219,6 +226,7 @@ fun HomeScreen(
     }
     }
     ItemDialogs(work, actions) { }
+    if (updating) UpdateSheet(app.updates) { updating = false }
     removing?.let { server ->
         AlertDialog(
             onDismissRequest = { removing = null },

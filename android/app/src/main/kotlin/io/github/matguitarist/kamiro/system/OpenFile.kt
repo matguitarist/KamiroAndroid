@@ -46,6 +46,13 @@ object OpenFile {
         return start(context, if (choose) Intent.createChooser(view, null) else view)
     }
 
+    /** Hands an APK to Android's installer, which asks first. */
+    fun install(context: Context, apk: File): Boolean = start(
+        context,
+        Intent(Intent.ACTION_VIEW).setDataAndType(FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", apk), "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+    )
+
     /** Offers the files to other apps. False when Android can't take that many at once. */
     fun share(context: Context, items: List<FileItem>, type: String): Boolean {
         val addresses = items.mapTo(ArrayList()) { address(context, it) }

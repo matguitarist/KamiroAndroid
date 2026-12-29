@@ -6,7 +6,7 @@
     <string name="more">More</string>
     <string name="settings">Settings</string>
     <string name="access_title">Allow access to your files</string>
-    <string name="access_reason">Kamiro shows and moves the files on this phone, so Android asks you to allow it. Your files stay here: Kamiro has no account and sends nothing.</string>
+    <string name="access_reason">Kamiro shows and moves the files on this phone, so Android asks you to allow it. Your files stay here: Kamiro has no account and collects nothing.</string>
     <string name="access_still_off">Kamiro can’t see your files yet.</string>
     <string name="access_allow">Allow</string>
     <string name="pinned">Pinned</string>
@@ -535,4 +535,21 @@
         <item quantity="one">Items stay here for %,d day.</item>
         <item quantity="other">Items stay here for %,d days.</item>
     </plurals>
+    <string name="not_now">Not now</string>
+    <string name="update_available">Kamiro %1$s is available</string>
+    <string name="update_see">See what’s new</string>
+    <string name="update_from">You have %1$s. The download is %2$s.</string>
+    <string name="update_hint">Android asks you before it installs. Your settings and servers stay.</string>
+    <string name="update_hint_first">The first time, Android asks you to allow installs from Kamiro. Your settings and servers stay.</string>
+    <string name="update_get">Update</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_ask">Check for updates</string>
+    <string name="update_asking">Checking…</string>
+    <string name="update_none">Kamiro is up to date.</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_hint">Kamiro asks GitHub once a day at most, when you open it. It says nothing about you or your files.</string>
+    <string name="update_cant_ask">GitHub doesn’t answer. Check the connection, then try again.</string>
+    <string name="update_cant_download">The download stopped. Check the connection, then try again.</string>
+    <string name="update_no_room">There isn’t enough room for the download. Free some space, then try again.</string>
+    <string name="update_not_ours">This download isn’t a genuine Kamiro update, so it was deleted.</string>
 </resources>

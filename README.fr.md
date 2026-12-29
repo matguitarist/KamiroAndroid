@@ -21,7 +21,7 @@ Un explorateur de fichiers pour Android, avec les habitudes de [Kamiro pour Mac]
 
 - **De vrais Couper, Copier et Coller :** prenez des éléments dans plusieurs dossiers, collez-les où vous voulez, suivez le transfert, arrêtez-le, annulez-le. Les longues copies continuent écran éteint.
 - **Deux dossiers côte à côte :** tournez le téléphone et faites glisser de l’un à l’autre.
-- **Votre propre serveur :** Unraid, Windows ou un NAS de votre réseau (SMB 2 et 3), utilisé comme les dossiers du téléphone. Kamiro ne se connecte à rien d’autre.
+- **Votre propre serveur :** Unraid, Windows ou un NAS de votre réseau (SMB 2 et 3), utilisé comme les dossiers du téléphone.
 - **Les zips s’ouvrent comme des dossiers,** s’extraient n’importe où et se créent avec ou sans mot de passe.
 - **Trouver :** cherchez dans tout le téléphone par nom, type, date et taille, ou filtrez un dossier en tapant.
 - **Voir :** miniatures, aperçus d’images, de vidéos, de PDF, de Markdown et de texte, taille des dossiers, et ce qui remplit le stockage.
@@ -39,7 +39,9 @@ Un explorateur de fichiers pour Android, avec les habitudes de [Kamiro pour Mac]
 1. Téléchargez `Kamiro.apk` sur le téléphone et ouvrez-le. Android demande une fois d’autoriser les installations depuis votre navigateur.
 2. Ouvrez Kamiro et activez **l’accès à tous les fichiers**. Sans lui, un explorateur ne peut pas montrer vos fichiers, et ils ne quittent jamais le téléphone sauf si vous les envoyez quelque part.
 
-Kamiro n’est pas sur Google Play et ne cherche pas ses mises à jour : les nouvelles versions sont sur la [page des versions](https://github.com/matguitarist/KamiroAndroid/releases). Dans certains pays, Android ajoute des étapes avant d’installer une app qui ne vient pas du Play Store.
+Kamiro n’est pas sur Google Play. Il demande à GitHub une fois par jour au plus s’il y a une nouvelle version, le dit sur l’accueil et l’installe quand vous le voulez ; vous pouvez le désactiver dans les réglages. À part cela et vos propres serveurs, il ne se connecte à rien. La version 1.2.2 ne le fait pas encore : prenez la suivante sur la [page des versions](https://github.com/matguitarist/KamiroAndroid/releases).
+
+Play Protect peut dire qu’il ne connaît pas Kamiro et proposer de l’analyser. Dans certains pays, Android ajoute des étapes avant d’installer une app qui ne vient pas du Play Store.
 
 Chaque version donne le SHA-256 de l’APK. Celui du certificat de signature est `67b7f71865aaeeae519719a07bb80e7d47e6d486e2c48b9125fe2047cf7fd79b`.
 

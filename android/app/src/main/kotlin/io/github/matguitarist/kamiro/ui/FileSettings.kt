@@ -90,14 +90,14 @@ private fun LockSetting() {
 private val TRASH_DAYS = listOf(7, 30, 90)
 
 @Composable
-private fun SettingSwitch(@StringRes text: Int, @StringRes hint: Int?, on: Boolean, tag: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun SettingSwitch(@StringRes text: Int, @StringRes hint: Int?, on: Boolean, tag: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     SettingRow(
         stringResource(text), hint?.let { stringResource(it) }, Modifier.toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange).testTag(tag), enabled,
     ) { Switch(on, null, enabled = enabled) }
 }
 
 @Composable
-private fun SettingRow(text: String, hint: String?, modifier: Modifier, enabled: Boolean = true, end: @Composable () -> Unit = {}) {
+fun SettingRow(text: String, hint: String?, modifier: Modifier, enabled: Boolean = true, end: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(text, Modifier.alpha(if (enabled) 1f else 0.5f), style = MaterialTheme.typography.bodyLarge)

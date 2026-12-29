@@ -21,7 +21,7 @@ A file explorer for Android with the habits of [Kamiro for Mac](https://github.c
 
 - **Real cut, copy and paste:** pick items from several folders, paste them where you want, watch the transfer, stop it, undo it. Long copies go on with the screen off.
 - **Two folders side by side:** turn the phone on its side and drag from one to the other.
-- **Your own server:** Unraid, Windows or a NAS on your network (SMB 2 and 3), used like the phone's folders. Kamiro connects to nothing else.
+- **Your own server:** Unraid, Windows or a NAS on your network (SMB 2 and 3), used like the phone's folders.
 - **Zips open like folders,** come out anywhere, and are made with or without a password.
 - **Find things:** search the whole phone by name, kind, date and size, or filter a folder as you type.
 - **See things:** thumbnails, previews of pictures, videos, PDFs, Markdown and text, folder sizes, and what fills the storage.
@@ -39,7 +39,9 @@ A file explorer for Android with the habits of [Kamiro for Mac](https://github.c
 1. Download `Kamiro.apk` on the phone and open it. Android asks once to allow installs from your browser.
 2. Open Kamiro and turn on **All files access**. A file explorer can't show your files without it, and they never leave the phone unless you send them somewhere.
 
-Kamiro isn't on Google Play, and doesn't look for updates by itself: new versions are on the [releases page](https://github.com/matguitarist/KamiroAndroid/releases). In some countries, Android adds steps before it installs an app from outside the Play Store.
+Kamiro isn't on Google Play. It asks GitHub once a day at most if there's a new version, says so on Home, and installs it when you ask; you can turn that off in Settings. Apart from that and your own servers, it connects to nothing. Version 1.2.2 doesn't have this yet: get the next one from the [releases page](https://github.com/matguitarist/KamiroAndroid/releases).
+
+Play Protect may say it hasn't seen Kamiro and offer to scan it. In some countries, Android adds steps before it installs an app from outside the Play Store.
 
 Each release gives the APK's SHA-256. The signing certificate's is `67b7f71865aaeeae519719a07bb80e7d47e6d486e2c48b9125fe2047cf7fd79b`.
 

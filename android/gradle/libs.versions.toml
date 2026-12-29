@@ -16,6 +16,7 @@ junit = "4.13.2"
 androidlib-shell = { module = "io.github.matguitarist.androidlib:shell", version.ref = "androidlib" }
 androidlib-log = { module = "io.github.matguitarist.androidlib:log", version.ref = "androidlib" }
 androidlib-store = { module = "io.github.matguitarist.androidlib:store", version.ref = "androidlib" }
+androidlib-download = { module = "io.github.matguitarist.androidlib:download", version.ref = "androidlib" }
 androidlib-discovery = { module = "io.github.matguitarist.androidlib:discovery", version.ref = "androidlib" }
 androidlib-markdown = { module = "io.github.matguitarist.androidlib:markdown", version.ref = "androidlib" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

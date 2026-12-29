@@ -619,6 +619,26 @@ UX:
 Status: done, built 2026-12-28, approved by the owner 2026-12-28
 Built: asked for by the owner after a day with 1.1. Locations come before the pinned folders: on a phone on its side, only the first few fit. Folders open as smoothly as before (2 to 3% late frames, optimized, with and without it).
 
+## M9 Public (1.3.0)
+
+### S-050 Know when there's a newer Kamiro
+As the user, Kamiro tells me when a new version is out, and installs it when I say so.
+Screens: home, settings
+Depends: S-040
+Acceptance:
+- [live] Home says a newer version is there; the sheet says what's new in the person's language, and one button gets it.
+- [live] Asked at most once a day, when Home opens; a switch in Settings turns it off, and a row there asks now.
+- [live] A file whose SHA-256 isn't GitHub's, or that isn't a newer Kamiro with the same key, is deleted and never reaches Android's installer.
+- [live] "Not now" takes that version off Home for good; Settings still has it.
+- [unit] When it's time to ask, with a clock set back too; the notes in one language.
+UX:
+- Flow: open Kamiro → card on Home → sheet → Update → Android's own question → the new version. Settings › About › Check for updates does the same
+- Surface: a card under the search field, never a dialog or a notification; the sheet is short and one task
+- States: checking, up to date, GitHub doesn't answer (said only when asked by hand), downloading with Cancel, stopped, no room, not genuine
+- Words: "Kamiro 1.4.0 is available" / « Kamiro 1.4.0 est disponible », "Update" / « Mettre à jour », "Not now" / « Pas maintenant »
+- Access: the answer in Settings and a problem in the sheet are read aloud when they appear
+Status: built 2026-12-28
+
 ## Later
 - Open RAR and 7z archives. Read only, if zip alone turns out not to be enough.
 - Convert pictures from the item menu. As Kamiro for Mac does (JPEG, PNG, WebP, HEIC).

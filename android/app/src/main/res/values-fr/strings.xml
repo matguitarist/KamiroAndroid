@@ -5,7 +5,7 @@
     <string name="more">Plus</string>
     <string name="settings">Réglages</string>
     <string name="access_title">Autoriser l’accès à vos fichiers</string>
-    <string name="access_reason">Kamiro affiche et déplace les fichiers de ce téléphone : Android vous demande donc de l’autoriser. Vos fichiers restent ici : Kamiro n’a pas de compte et n’envoie rien.</string>
+    <string name="access_reason">Kamiro affiche et déplace les fichiers de ce téléphone : Android vous demande donc de l’autoriser. Vos fichiers restent ici : Kamiro n’a pas de compte et ne collecte rien.</string>
     <string name="access_still_off">Kamiro ne voit pas encore vos fichiers.</string>
     <string name="access_allow">Autoriser</string>
     <string name="pinned">Épinglés</string>
@@ -577,4 +577,21 @@
         <item quantity="many">Les éléments restent ici pendant %,d jours.</item>
         <item quantity="other">Les éléments restent ici pendant %,d jours.</item>
     </plurals>
+    <string name="not_now">Pas maintenant</string>
+    <string name="update_available">Kamiro %1$s est disponible</string>
+    <string name="update_see">Voir les nouveautés</string>
+    <string name="update_from">Vous avez la version %1$s. Le téléchargement fait %2$s.</string>
+    <string name="update_hint">Android vous demande avant d’installer. Vos réglages et vos serveurs restent.</string>
+    <string name="update_hint_first">La première fois, Android vous demande d’autoriser les installations depuis Kamiro. Vos réglages et vos serveurs restent.</string>
+    <string name="update_get">Mettre à jour</string>
+    <string name="update_downloading">Téléchargement…</string>
+    <string name="update_ask">Rechercher les mises à jour</string>
+    <string name="update_asking">Recherche…</string>
+    <string name="update_none">Kamiro est à jour.</string>
+    <string name="update_auto">Rechercher automatiquement</string>
+    <string name="update_auto_hint">Kamiro demande à GitHub une fois par jour au plus, quand vous l’ouvrez, sans rien dire de vous ni de vos fichiers.</string>
+    <string name="update_cant_ask">GitHub ne répond pas. Vérifiez la connexion, puis réessayez.</string>
+    <string name="update_cant_download">Le téléchargement s’est arrêté. Vérifiez la connexion, puis réessayez.</string>
+    <string name="update_no_room">Il n’y a pas assez de place pour le téléchargement. Libérez de l’espace, puis réessayez.</string>
+    <string name="update_not_ours">Ce téléchargement n’est pas une vraie mise à jour de Kamiro : il a été supprimé.</string>
 </resources>

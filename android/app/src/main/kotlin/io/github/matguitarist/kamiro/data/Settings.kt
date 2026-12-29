@@ -89,6 +89,34 @@ class Settings(context: Context) {
         store.edit { putInt(TRASH_DAYS, days) }
     }
 
+    /** Looks for a newer Kamiro by itself. */
+    private val updating = MutableStateFlow(store.getBoolean(AUTO_UPDATES, true))
+    val autoUpdates: StateFlow<Boolean> = updating
+
+    fun setAutoUpdates(isOn: Boolean) {
+        updating.value = isOn
+        store.edit { putBoolean(AUTO_UPDATES, isOn) }
+    }
+
+    /** When to look again. */
+    var updateNext: Long
+        get() = store.getLong(UPDATE_NEXT, 0)
+        set(time) = store.edit { putLong(UPDATE_NEXT, time) }
+
+    /** The newer version that was found, so Home still says it the next time. */
+    var updateFound: String?
+        get() = store.getString(UPDATE_FOUND, null)
+        set(update) = store.edit { putString(UPDATE_FOUND, update) }
+
+    /** The version Home doesn't mention anymore. */
+    private val later = MutableStateFlow(store.getString(UPDATE_LATER, null))
+    val laterUpdate: StateFlow<String?> = later
+
+    fun setLaterUpdate(version: String?) {
+        later.value = version
+        store.edit { putString(UPDATE_LATER, version) }
+    }
+
     /** Kamiro asks who's there before it shows anything. */
     private val lock = MutableStateFlow(store.getBoolean(APP_LOCK, false))
     val appLock: StateFlow<Boolean> = lock
@@ -134,6 +162,10 @@ class Settings(context: Context) {
     private companion object {
         const val TRASH_DAYS = "trash_days"
         const val APP_LOCK = "app_lock"
+        const val AUTO_UPDATES = "auto_updates"
+        const val UPDATE_NEXT = "update_next"
+        const val UPDATE_FOUND = "update_found"
+        const val UPDATE_LATER = "update_later"
         const val PINS = "pins"
         const val DESTINATIONS = "destinations"
         const val THEME = "theme"
